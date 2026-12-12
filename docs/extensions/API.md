@@ -428,7 +428,7 @@ positions. Use a different ID for edits, changed timing or another master; a Spo
 title or duration alone is not sufficient evidence. The app scopes this ID to the track and
 answering extension. It is not a media byte-cache key.
 
-**When it is asked.** Every play of a song goes to the active `audio-source` extension first,
+**When it is asked.** For Spotify tracks, every play goes to the active `audio-source` extension first,
 wherever it starts: a list or an album, a search result, an artist, Home, Recents, shuffle, a
 Spotify link opened with Myspoti, another extension's block. It is asked for the picked song (or,
 for shuffle, a random one of the list); with an answer, that song plays in Myspoti's own player and
@@ -438,13 +438,14 @@ while offline or with data saver on, and plays while another Spotify Connect dev
 never ask.
 
 With YouTube Music as the account, playback uses the same recording lookup as downloads:
-the original title, artists, album and duration are passed with a matching Spotify id/uri and
-ISRC when found, otherwise with the YTM id/uri. Installed audio sources are asked before the
+the original title, artists, album and duration are passed with a matching Spotify id/uri
+when found, otherwise with the YTM id/uri. ISRC is included when available; a Spotify match
+can still be used if the ISRC lookup fails. Installed audio sources are asked before the
 account's web player. Likes, history and the queue retain the original YTM identity; a recording
 match changes only the provider query. Download-only extensions must also provide `audio-source`
 to stream a recording.
 
-**In the player.** The song stays the Spotify song: like, lyrics, Canvas, clip and queue work as
+**In the player.** A Spotify song keeps its Spotify identity: like, lyrics, Canvas, clip and queue work as
 usual, and "Play next" / "Add to queue" go into Myspoti's own queue (each song asked when its turn
 comes). Your extension's name, then that quality line, is shown under the output device (a tap opens the sound-quality sheet), and your name beside the artist in the mini player. Picking a
 Spotify Connect device hands the song, its list and its place over to that device, played by
