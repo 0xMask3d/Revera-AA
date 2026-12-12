@@ -1,0 +1,43 @@
+package com.music.spotui.extensions
+
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.runBlocking
+import org.junit.Assert.*
+import org.junit.Test
+
+class YtmExtensionLookupTest {
+    private val uri = "ytmusic:track:fnZ-34AQTVE"
+
+    @Test fun downloadsAndPlaybackCanAskProvidersWithTheMatchingRecording() = runBlocking {
+        val result = YtmExtensionLookup.find(uri, lookup = {
+            assertEquals(uri, it)
+            "spotify-id"
+        }, lookupIsrc = {
+            assertEquals("spotify-id", it)
+            "US-ABC-12-12345"
+        })
+        assertEquals("spotify-id", result.spotifyId)
+        assertEquals("spotify:track:spotify-id", result.uri)
+        assertEquals("USABC1212345", result.isrc)
+    }
+
+    @Test fun aTrackMissingFromSpotifyStillReachesProvidersWithItsYtmIdentity() = runBlocking {
+        val result = YtmExtensionLookup.find(uri, lookup = { null }, lookupIsrc = { error("no recording to look up") })
+        assertNull(result.spotifyId)
+        assertNull(result.isrc)
+        assertEquals(uri, result.uri)
+    }
+
+    @Test fun aCatalogueFailureDoesNotPreventMetadataSearchByExtensions() = runBlocking {
+        val result = YtmExtensionLookup.find(uri, lookup = { throw java.io.IOException("offline") })
+        assertEquals(uri, result.uri)
+        assertNull(result.spotifyId)
+    }
+
+    @Test fun cancellationOfAnOldPickStopsItsLookup() = runBlocking {
+        try {
+            YtmExtensionLookup.find(uri, lookup = { throw CancellationException("new pick") })
+            fail("cancellation swallowed")
+        } catch (_: CancellationException) { }
+    }
+}

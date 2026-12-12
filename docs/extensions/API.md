@@ -303,8 +303,8 @@ The input of every hook, and of the `track` event, is this track:
 { id, uri, kind, title, artist, artists, album, durationMs, isrc?, cover? }
 ```
 
-`id` is Spotify's id (empty for a local file), `uri` its full Spotify uri (`spotify:track:…`,
-`spotify:episode:…` for a podcast episode or an audiobook chapter), `kind` one of `track`, `episode`
+`id` is the provider's id (empty for a local file), `uri` its full uri (`spotify:track:…`,
+`ytmusic:track:…`, or `spotify:episode:…` for a podcast episode or an audiobook chapter), `kind` one of `track`, `episode`
 or `ad`, and `artist` the first of `artists`. `isrc` and `cover` are absent when unknown (`null`
 inside a `playback` event).
 
@@ -436,6 +436,13 @@ the rest of the list follows as the queue, each song asked when its turn comes. 
 the song plays on Spotify as usual. A song already downloaded plays from its file. Episodes, plays
 while offline or with data saver on, and plays while another Spotify Connect device is playing,
 never ask.
+
+With YouTube Music as the account, playback uses the same recording lookup as downloads:
+the original title, artists, album and duration are passed with a matching Spotify id/uri and
+ISRC when found, otherwise with the YTM id/uri. Installed audio sources are asked before the
+account's web player. Likes, history and the queue retain the original YTM identity; a recording
+match changes only the provider query. Download-only extensions must also provide `audio-source`
+to stream a recording.
 
 **In the player.** The song stays the Spotify song: like, lyrics, Canvas, clip and queue work as
 usual, and "Play next" / "Add to queue" go into Myspoti's own queue (each song asked when its turn
