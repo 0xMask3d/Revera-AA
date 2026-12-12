@@ -243,7 +243,7 @@ fun SettingsScreen(navController: NavController) {
             }
             // What keeps the music going and what the headset buttons do.
             Section(R.string.settings_section_controls)
-            // The native engine plays the account's songs instead of the hidden page (on by default).
+            // The native engine plays the account's songs instead of the hidden page (off by default).
             var nativeAudio by remember { mutableStateOf(com.music.spotui.di.NativeAudio.enabled) }
             OptionRow(
                 label = stringResource(R.string.settings_native_audio_title),

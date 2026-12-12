@@ -62,8 +62,8 @@ object NativeAudio : app.myspoti.spotify.AccountAudio, app.myspoti.spotify.sync.
     private const val KEY_LAST_DEVICE = "last_device_id"
     private const val KEY_LAST_SPCLIENT = "last_spclient"
 
-    /** The setting: the engine plays the account's songs (on unless turned off). */
-    @Volatile var enabled: Boolean = Graph.app.getSharedPreferences(PREFS, 0).getBoolean("on", true)
+    /** The setting: the engine plays the account's songs only when explicitly enabled. */
+    @Volatile var enabled: Boolean = Graph.app.getSharedPreferences(PREFS, 0).getBoolean("on", false)
         private set
 
     @Volatile private var staleDeviceIds: Set<String> = loadInitialStaleIds()
