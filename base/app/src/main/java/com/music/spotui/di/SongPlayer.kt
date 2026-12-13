@@ -454,7 +454,7 @@ object SongPlayer {
         override fun seekTo(ms: Long) = SongPlayer.seekTo(ms)
         override fun setLiked(liked: Boolean) = SongPlayer.setLiked(liked)
         override fun playFromMediaId(mediaId: String) = AutoBrowser.play(mediaId)
-        override fun playFromSearch(query: String) { scope.launch { AutoBrowser.playFromSearch(query) } }
+        override fun playFromSearch(query: String, extras: android.os.Bundle?) { scope.launch { AutoBrowser.playFromSearch(query, extras) } }
         override fun setRemoteVolume(volume: Int) = SongPlayer.setRemoteVolume(volume)
         override fun setShuffle(on: Boolean) = SongPlayer.setShuffle(on)
         override val isEpisode: Boolean get() = SongPlayer.isEpisode

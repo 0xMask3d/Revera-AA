@@ -110,7 +110,7 @@ interface PlaybackControls {
     fun seekTo(ms: Long)
     fun setLiked(liked: Boolean)
     fun playFromMediaId(mediaId: String)
-    fun playFromSearch(query: String)
+    fun playFromSearch(query: String, extras: Bundle? = null)
     fun setRemoteVolume(volume: Int)
     fun setShuffle(on: Boolean) {}
     /** What plays is a podcast episode. */
@@ -318,7 +318,8 @@ class PlaybackService : MediaBrowserServiceCompat() {
         override fun onSkipToQueueItem(id: Long) = command("queue row $id") { skipToQueueItem(id) }
         override fun onPlayFromSearch(query: String, extras: Bundle?) = command("play from search") {
             // "Play music" with no words (Assistant, the car's voice button) is a plain play, not a search.
-            if (query.isBlank()) play() else playFromSearch(query)
+            val playlistHint = extras?.getString("android.intent.extra.playlist").orEmpty()
+            if (query.isBlank() && playlistHint.isBlank()) play() else playFromSearch(query, extras)
         }
         override fun onCustomAction(action: String, extras: Bundle?) {
             when (action) {
