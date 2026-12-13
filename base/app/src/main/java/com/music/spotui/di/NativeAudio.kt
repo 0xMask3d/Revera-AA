@@ -433,7 +433,7 @@ object NativeAudio : app.myspoti.spotify.AccountAudio, app.myspoti.spotify.sync.
         if (!com.music.spotui.data.preferences.AutoplayPref.on) return false
         if (com.music.spotui.data.DataSaver.active) return false
         if (SongPlayer.repeatMode.value != LocalRepeat.OFF) return false
-        val now = System.currentTimeMillis()
+        val now = SystemClock.elapsedRealtime()
         if (seed == lastNativeRadioSeed && now - lastNativeRadioAt < 8_000L) return false
         lastNativeRadioSeed = seed
         lastNativeRadioAt = now
@@ -443,15 +443,14 @@ object NativeAudio : app.myspoti.spotify.AccountAudio, app.myspoti.spotify.sync.
                 fun stillValid() = engine === e && on && com.music.spotui.data.preferences.AutoplayPref.on
                 if (!stillValid()) return@runCatching
                 val radio = kotlinx.coroutines.withTimeout(10_000L) {
-                    MyspotiRuntime.spotify.extras.radio(seed)
-                        ?: fallbackContextUri?.takeIf {
-                            it.startsWith("spotify:playlist:") || it.startsWith("spotify:album:") || it.startsWith("spotify:artist:")
-                        }?.let { MyspotiRuntime.spotify.extras.radio(it) }
+                    spotify.extras.radio(seed)
+                        ?: fallbackContextUri?.takeIf { it.startsWith("spotify:playlist:") || it.startsWith("spotify:album:") || it.startsWith("spotify:artist:") }
+                            ?.let { spotify.extras.radio(it) }
                 } ?: error("radio unavailable")
                 if (!stillValid()) return@runCatching
                 val tracks = kotlinx.coroutines.withTimeout(10_000L) {
-                    MyspotiRuntime.MyspotiRuntime.spotify.playlists.tracks(radio, 0, 30).items
-                }.filter { item -> item.uri != seed && item.uri.startsWith("spotify:track:") }
+                    spotify.playlists.tracks(radio, 0, 30).items
+                }.filter { it.uri != seed && it.uri.startsWith("spotify:track:") }
                 if (!stillValid()) return@runCatching
                 val first = tracks.firstOrNull() ?: error("radio returned no next song")
                 log("autoplay (native): continuing in song radio -> ${first.uri}")
@@ -686,16 +685,15 @@ object NativeAudio : app.myspoti.spotify.AccountAudio, app.myspoti.spotify.sync.
                             fun stillOnEndedSong() = engine === e && e.now.value?.uri.let { it == null || it == seed }
                             if (!stillOnEndedSong()) return@runCatching
                             val ctxUri = e.now.value?.contextUri ?: lastPlay?.contextUri
-                            val radio = kotlinx.coroutines.withTimeout(10_000L) {
-                                MyspotiRuntime.spotify.extras.radio(seed)
-                                    ?: ctxUri?.takeIf {
-                                        it.startsWith("spotify:playlist:") || it.startsWith("spotify:album:") || it.startsWith("spotify:artist:")
-                                    }?.let { MyspotiRuntime.spotify.extras.radio(it) }
+                            val radio = kotlinx.coroutines.withTimeout(10_000) {
+                                spotify.extras.radio(seed)
+                                    ?: ctxUri?.takeIf { it.startsWith("spotify:playlist:") || it.startsWith("spotify:album:") || it.startsWith("spotify:artist:") }
+                                        ?.let { spotify.extras.radio(it) }
                                     ?: error("radio unavailable")
                             }
                             if (!stillOnEndedSong()) return@runCatching
                             val tracks = kotlinx.coroutines.withTimeout(10_000) {
-                                MyspotiRuntime.spotify.playlists.tracks(radio, 0, 30).items
+                                spotify.playlists.tracks(radio, 0, 30).items
                             }.filter { it.uri != seed && it.uri.startsWith("spotify:track:") }
                             if (!stillOnEndedSong()) return@runCatching
                             val first = tracks.firstOrNull() ?: error("radio returned no next song")
