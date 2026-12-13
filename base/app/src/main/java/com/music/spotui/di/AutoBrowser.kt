@@ -334,13 +334,39 @@ object AutoBrowser {
         return if (allowFallbackFirst) valid.firstOrNull() else null
     }
 
-    private suspend fun playPlaylistEntry(entry: com.music.spotui.data.entity.LibraryEntry): Boolean {
-        val node = if (entry.spotifyId == com.music.spotui.data.api.Api.HomeCache.LIKED_SONGS_ID) "liked" else "pl:${entry.spotifyId}"
+    private val SHUFFLE_PREFIX_REGEX = Regex("^\\s*shuffle\\s+(.+)\\z", RegexOption.IGNORE_CASE)
+    private val SHUFFLE_SUFFIX_REGEX = Regex("^(.+?)\\s+(?:on\\s+shuffle|shuffled)\\s*\\z", RegexOption.IGNORE_CASE)
+    private val voicePlaylistCache = java.util.concurrent.ConcurrentHashMap<String, String>()
+    @Volatile private var pendingVoiceKey: String? = null
+    @Volatile private var pendingVoiceShuffle: Boolean = false
+    @Volatile private var pendingVoiceAt: Long = 0L
+
+    private suspend fun startNode(node: String, wantsShuffle: Boolean): Boolean {
+        val page = contextPage(node)?.takeIf { it.tracks.isNotEmpty() } ?: return false
+        pages[page.uri] = page
+        SongPlayer.registerContextName(page.uri, page.name)
+        val chosen = if (wantsShuffle) page.tracks.random() else page.tracks.first()
+        val prefix = if (wantsShuffle) "shuf" else "t"
+        play(prefix + "|" + page.uri + "|" + chosen.url)
+        return true
+    }
+
+    private suspend fun playPlaylistEntry(entry: com.music.spotui.data.entity.LibraryEntry, shuffle: Boolean = false): Boolean {
+        val node = if (entry.spotifyId == com.music.spotui.data.api.Api.HomeCache.LIKED_SONGS_ID) "liked" else "pl:" + entry.spotifyId
         val loaded = contextPage(node)?.takeIf { it.tracks.isNotEmpty() } ?: return false
         val page = if (loaded.name.isBlank() && entry.name.isNotBlank()) loaded.copy(name = entry.name) else loaded
         pages[page.uri] = page
         SongPlayer.registerContextName(page.uri, page.name)
-        play("t|${page.uri}|${page.tracks.first().url}")
+        val freshVoice = android.os.SystemClock.elapsedRealtime() - pendingVoiceAt < 15_000L
+        val doShuffle = shuffle || (freshVoice && pendingVoiceShuffle)
+        if (freshVoice) pendingVoiceKey?.takeIf { it.isNotBlank() }?.let { k ->
+            if (voicePlaylistCache.size >= 30) voicePlaylistCache.clear()
+            voicePlaylistCache[k] = node
+        }
+        pendingVoiceKey = null; pendingVoiceShuffle = false
+        val chosen = if (doShuffle) page.tracks.random() else page.tracks.first()
+        val prefix = if (doShuffle) "shuf" else "t"
+        play(prefix + "|" + page.uri + "|" + chosen.url)
         return true
     }
 
@@ -430,25 +456,34 @@ object AutoBrowser {
             return false
         }
         val playlistHint = extras?.getString("android.intent.extra.playlist")?.takeIf { it.isNotBlank() }
-        val effectiveQuery = (playlistHint ?: query).trim()
+        val rawQuery = (playlistHint ?: query).trim()
+        if (rawQuery.isBlank()) return false
+
+        val pMatch = SHUFFLE_PREFIX_REGEX.matchEntire(rawQuery)
+        val sMatch = if (pMatch == null) SHUFFLE_SUFFIX_REGEX.matchEntire(rawQuery) else null
+        val wantsShuffle = pMatch != null || sMatch != null
+        val effectiveQuery = (pMatch?.groupValues?.get(1) ?: sMatch?.groupValues?.get(1) ?: rawQuery).trim()
         if (effectiveQuery.isBlank()) return false
 
         val searchTerm = cleanPlaylistQuery(effectiveQuery)
         val target = normalizeQuery(searchTerm)
         val focus = extras?.getString("android.intent.extra.focus").orEmpty()
-        val explicitPlaylist = looksLikePlaylistQuery(effectiveQuery, extras)
+        val explicitPlaylist = looksLikePlaylistQuery(effectiveQuery, extras) || wantsShuffle
         val isTrackFocus = focus == "vnd.android.cursor.item/audio" && !explicitPlaylist
         val wantsPlaylist = explicitPlaylist
 
         if (!isTrackFocus && (target == "liked songs" || target == "my liked songs" || target == "liked")) {
-            val page = contextPage("liked")?.takeIf { it.tracks.isNotEmpty() }
-            if (page != null) {
-                pages[page.uri] = page
-                play("t|${page.uri}|${page.tracks.first().url}")
-                return true
+            if (startNode("liked", wantsShuffle)) return true
+        }
+        if (wantsPlaylist && target.isNotBlank()) {
+            val cached = voicePlaylistCache[target]
+            if (cached != null) {
+                if (startNode(cached, wantsShuffle)) return true else voicePlaylistCache.remove(target)
             }
         }
-
+        pendingVoiceKey = target.takeIf { wantsPlaylist }
+        pendingVoiceShuffle = wantsShuffle
+        pendingVoiceAt = android.os.SystemClock.elapsedRealtime()
         val (results, libraryPlaylists) = kotlinx.coroutines.coroutineScope {
             val searchJob = async { firstResult { Graph.api.searchEverything(searchTerm) } }
             val libraryJob = async {
@@ -492,9 +527,25 @@ object AutoBrowser {
         if (parts.size < 3) return
         when (parts[0]) {
             "t" -> playTrack(parts[1].ifBlank { null }, parts[2])
+            "shuf" -> playShuffled(parts[1].ifBlank { null }, parts[2])
             "d" -> playDownloaded(parts[1], parts[2])
             "radio" -> startRadio(parts[1], parts[2])
         }
+    }
+
+    private fun playShuffled(contextUri: String?, fallbackKey: String, reread: Boolean = true) {
+        val page = contextUri?.let { pages[it] }
+        val node = contextUri?.takeIf { page == null && reread }?.let(::nodeOf)
+        if (node != null) {
+            scope.launch {
+                contextPage(node)?.let { pages[it.uri] = it }
+                onMain { playShuffled(contextUri, fallbackKey, reread = false) }
+            }
+            return
+        }
+        if (page != null) SongPlayer.registerContextName(page.uri, page.name)
+        playTrack(contextUri, page?.tracks?.randomOrNull()?.url ?: fallbackKey, reread = false)
+        onMain { SongPlayer.setShuffle(true) }
     }
 
     private fun onMain(block: () -> Unit) { android.os.Handler(android.os.Looper.getMainLooper()).post(block) }
@@ -569,13 +620,25 @@ object AutoBrowser {
 
     // ── Items ──
 
+    private fun shuffleItem(context: Context, page: ContextPageModel): MediaItem {
+        val icon = if (context.resources.getIdentifier("msp_ic_shuffle", "drawable", context.packageName) != 0) "msp_ic_shuffle" else "aa_ic_playlists"
+        val desc = android.support.v4.media.MediaDescriptionCompat.Builder()
+            .setMediaId("shuf|" + page.uri + "|" + page.tracks.first().url)
+            .setTitle("Shuffle")
+            .setSubtitle(page.name)
+            .setIconUri(resource(context, icon))
+            .build()
+        return MediaItem(desc, MediaItem.FLAG_PLAYABLE)
+    }
+
     private fun tracksOf(context: Context, page: ContextPageModel?): List<MediaItem> {
         page ?: return emptyList()
         pages[page.uri] = page
         val first = page.tracks.firstOrNull()
         val songs = context.getString(R.string.aa_songs)
+        val shuf = if (first != null && page.tracks.size > 1) listOf(shuffleItem(context, page)) else emptyList()
         val radio = if (first == null) emptyList() else listOf(radioItem(context, page.uri.takeIf { page.type != "liked" } ?: first.url, first.url, page.name))
-        return radio + page.tracks.take(MAX_ITEMS).map { playable(page.uri, it, songs) }
+        return shuf + radio + page.tracks.take(MAX_ITEMS).map { playable(page.uri, it, songs) }
     }
 
     /** The last answer of [load] within [TIMEOUT_MS] (a flow that answers in steps); null when none came. */
@@ -723,10 +786,12 @@ class ArtworkProvider : android.content.ContentProvider() {
         }
         val url = uri.getQueryParameter("u") ?: return null
         if (!allowed(url)) return null
-        // Bounded: a binder thread must not wait on the network forever.
+        val ctx = context ?: return null
+        val online = com.music.spotui.data.offline.OfflineStore.isOnline(ctx)
         val file = runCatching {
-            com.bumptech.glide.Glide.with(context!!).asFile().load(url).submit()
-                .get(15, java.util.concurrent.TimeUnit.SECONDS)
+            val req = com.bumptech.glide.Glide.with(ctx).asFile().load(url)
+                .let { if (online) it else it.onlyRetrieveFromCache(true) }
+            req.submit().get(if (online) 4L else 1L, java.util.concurrent.TimeUnit.SECONDS)
         }.getOrNull() ?: return null
         return android.os.ParcelFileDescriptor.open(file, android.os.ParcelFileDescriptor.MODE_READ_ONLY)
     }
