@@ -425,8 +425,49 @@ object NativeAudio : app.myspoti.spotify.AccountAudio, app.myspoti.spotify.sync.
      * and if that does not move it either, the engine is left aside and the page plays the song.
      * Any later command, a pause, or a song with nothing after it ends the watch.
      */
+    private var lastNativeRadioSeed = ""
+    private var lastNativeRadioAt = 0L
+
+    private fun startNativeSongRadio(seedUri: String?, fallbackContextUri: String? = null): Boolean {
+        val seed = seedUri?.takeIf { it.startsWith("spotify:track:") } ?: return false
+        if (!com.music.spotui.data.preferences.AutoplayPref.on) return false
+        if (com.music.spotui.data.DataSaver.active) return false
+        if (SongPlayer.repeatMode.value != LocalRepeat.OFF) return false
+        val now = SystemClock.elapsedRealtime()
+        if (seed == lastNativeRadioSeed && now - lastNativeRadioAt < 8_000L) return false
+        lastNativeRadioSeed = seed
+        lastNativeRadioAt = now
+        val e = engine ?: return false
+        scope.launch {
+            runCatching {
+                fun stillValid() = engine === e && on && com.music.spotui.data.preferences.AutoplayPref.on
+                if (!stillValid()) return@runCatching
+                val radio = kotlinx.coroutines.withTimeout(10_000L) {
+                    spotify.extras.radio(seed)
+                        ?: fallbackContextUri?.takeIf { it.startsWith("spotify:playlist:") || it.startsWith("spotify:album:") || it.startsWith("spotify:artist:") }
+                            ?.let { spotify.extras.radio(it) }
+                } ?: error("radio unavailable")
+                if (!stillValid()) return@runCatching
+                val tracks = kotlinx.coroutines.withTimeout(10_000L) {
+                    spotify.playlists.tracks(radio, 0, 30).items
+                }.filter { it.uri != seed && it.uri.startsWith("spotify:track:") }
+                if (!stillValid()) return@runCatching
+                val first = tracks.firstOrNull() ?: error("radio returned no next song")
+                log("autoplay (native): continuing in song radio -> ${first.uri}")
+                e.play(radio, first.uri)
+            }.onFailure { t ->
+                log("autoplay (native) failed: ${t.javaClass.simpleName}: ${t.message}")
+            }
+        }
+        return true
+    }
+
     private fun watchSkip(from: String?, at: Long) {
-        if (from == null || !SongPlayer.hasSongAfter()) return
+        if (from == null) return
+        if (!SongPlayer.hasSongAfter()) {
+            startNativeSongRadio(from, engine?.now?.value?.contextUri ?: lastPlay?.contextUri)
+            return
+        }
         skipWatch?.cancel()
         skipWatch = scope.launch {
             kotlinx.coroutines.delay(SKIP_WATCH_MS)
@@ -643,8 +684,12 @@ object NativeAudio : app.myspoti.spotify.AccountAudio, app.myspoti.spotify.sync.
                             // last song. Only a different song already playing here cancels it.
                             fun stillOnEndedSong() = engine === e && e.now.value?.uri.let { it == null || it == seed }
                             if (!stillOnEndedSong()) return@runCatching
+                            val ctxUri = e.now.value?.contextUri ?: lastPlay?.contextUri
                             val radio = kotlinx.coroutines.withTimeout(10_000) {
-                                spotify.extras.radio(seed) ?: error("radio unavailable")
+                                spotify.extras.radio(seed)
+                                    ?: ctxUri?.takeIf { it.startsWith("spotify:playlist:") || it.startsWith("spotify:album:") || it.startsWith("spotify:artist:") }
+                                        ?.let { spotify.extras.radio(it) }
+                                    ?: error("radio unavailable")
                             }
                             if (!stillOnEndedSong()) return@runCatching
                             val tracks = kotlinx.coroutines.withTimeout(10_000) {
