@@ -332,7 +332,7 @@ object NativeAudio : app.myspoti.spotify.AccountAudio, app.myspoti.spotify.sync.
                     if (delta == 0) break
                     if (delta > 0) {
                         val from = engine?.now?.value?.uri
-                        if (!SongPlayer.hasSongAfter() && startNativeSongRadio(from, engine?.now?.value?.contextUri ?: lastPlay?.contextUri)) {
+                        if ((!SongPlayer.hasSongAfter() || engine?.hasNoPlayingNext() == true) && startNativeSongRadio(from, engine?.now?.value?.contextUri ?: lastPlay?.contextUri)) {
                             continue
                         }
                         if (delta > 1) {
@@ -445,6 +445,7 @@ object NativeAudio : app.myspoti.spotify.AccountAudio, app.myspoti.spotify.sync.
             runCatching {
                 fun stillValid() = engine === e && on && com.music.spotui.data.preferences.AutoplayPref.on && lastPauseAt <= now
                 if (!stillValid()) return@runCatching
+                log("autoplay (native): starting song radio for $seed")
                 val radio = kotlinx.coroutines.withTimeout(10_000L) {
                     MyspotiRuntime.spotify.extras.radio(seed)
                         ?: fallbackContextUri?.takeIf {
@@ -694,7 +695,7 @@ object NativeAudio : app.myspoti.spotify.AccountAudio, app.myspoti.spotify.sync.
                             }
                             log("autoplay: ContextEnded for $seed (cur=${e.now.value?.uri}, playing=${e.now.value?.playing})")
                             if (!stillOnEndedSong()) return@runCatching
-                            val ctxUri = e.now.value?.contextUri ?: lastPlay?.contextUri
+                            val ctxUri = ev.contextUri ?: e.now.value?.contextUri ?: lastPlay?.contextUri
                             val radio = kotlinx.coroutines.withTimeout(10_000L) {
                                 spotify.extras.radio(seed)
                                     ?: ctxUri?.takeIf {
