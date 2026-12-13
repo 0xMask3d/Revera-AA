@@ -274,6 +274,26 @@ object SongPlayer {
         }
     }
 
+    @Volatile private var lastPrewarmAt = 0L
+
+    fun prewarm() {
+        val now = SystemClock.elapsedRealtime()
+        if (now - lastPrewarmAt < 4_000L) return
+        lastPrewarmAt = now
+        AppLog.d("prewarm: waking player for Android Auto")
+        refreshWake.trySend(Unit)
+        scope.launch {
+            runCatching {
+                if (com.music.spotui.data.NetworkStatus.checking) {
+                    kotlinx.coroutines.withTimeoutOrNull(650L) { com.music.spotui.data.NetworkStatus.awaitOnline() }
+                }
+            }
+            val q = _queue.value
+            val ws = (listOfNotNull(q.current) + q.nextUp.take(2).map { it.song }).ifEmpty { carFallbackSongs.value?.second?.take(2).orEmpty() }
+            if (ws.isNotEmpty()) runCatching { com.music.spotui.extensions.ExtensionAudio.warm(ws) }
+        }
+    }
+
     private val main = Handler(Looper.getMainLooper())
     private var boundState: CurrentSongState? = null
 
@@ -346,6 +366,26 @@ object SongPlayer {
             androidx.compose.runtime.snapshotFlow { Triple(_queue.value, _nowPlaying.value.contextName, carFallbackSongs.value) }.collectLatest { (q, name, fallback) ->
                 kotlinx.coroutines.delay(CAR_QUEUE_SETTLE_MS)
                 publishCarQueue(q, name, fallback)
+            }
+        }
+        scope.launch {
+            var wasOffline = false
+            com.music.spotui.data.NetworkStatus.available.collect { online ->
+                when (online) {
+                    false -> wasOffline = true
+                    true -> if (wasOffline) {
+                        wasOffline = false
+                        if (!LocalPlayer.active.value && !YtmWebPlayback.active && (playing || isBuffering) && _nowPlaying.value.uri.isNotBlank()) {
+                            kotlinx.coroutines.delay(500L)
+                            if (!LocalPlayer.active.value && !YtmWebPlayback.active && (playing || isBuffering)) {
+                                AppLog.d("network recovered: resuming stalled playback")
+                                refreshWake.trySend(Unit)
+                                play(by = "network recovery")
+                            }
+                        }
+                    }
+                    null -> Unit
+                }
             }
         }
         scope.launch { MyspotiRuntime.spotify.player.stalled.collect { on -> onSoundStalled(on) } }
@@ -475,6 +515,7 @@ object SongPlayer {
         }
         // Row 0 is the song playing: a tap on it changes nothing.
         override fun skipToQueueItem(id: Long) { carQueue.getOrNull(id.toInt() - 1)?.let(SongPlayer::skipTo) }
+        override fun prepare() = SongPlayer.prewarm()
     }
 
     // ── Last track: shown at launch (mini player) before the Web Player reports ──
@@ -1169,31 +1210,42 @@ object SongPlayer {
         return (aId.isNotBlank() && aId == bId) || (a.url.isNotBlank() && a.url == b.url)
     }
 
+    private fun carArtUri(s: SongsModel): String? {
+        val store = com.music.spotui.data.offline.OfflineStore
+        val key = com.music.spotui.data.offline.OfflineSongKey.of(s)
+        val dl = store.tracks[key]?.takeIf { store.isDownloaded(key) }
+        return (if (dl != null) ArtworkProvider.uriForDownloaded(dl) else ArtworkProvider.uriFor(s.coverUri))?.toString()
+    }
+
     private fun publishCarQueue(
         q: EngineQueue,
         contextName: String,
         fallback: Pair<String, List<SongsModel>>? = carFallbackSongs.value,
     ) {
+        val activeCtx = _nowPlaying.value.contextUri
+        val fb = if (fallback != null && activeCtx.isNotBlank() && activeCtx != fallback.first) {
+            carFallbackSongs.value = null; null
+        } else fallback
         val engineRows = (q.queued + q.nextUp).take(CAR_QUEUE_MAX)
-        val fallbackRows = if (engineRows.isEmpty() && fallback != null && fallback.second.isNotEmpty()) {
+        val fallbackRows = if (engineRows.isEmpty() && fb != null && fb.second.isNotEmpty()) {
             val cur = q.current
-            val startIndex = if (cur == null) 0 else fallback.second.indexOfFirst { sameTrack(it, cur) }
+            val startIndex = if (cur == null) 0 else fb.second.indexOfFirst { sameTrack(it, cur) }
             val upcoming = when {
-                startIndex >= 0 -> fallback.second.drop(startIndex + 1)
-                _nowPlaying.value.contextUri.isBlank() || _nowPlaying.value.contextUri == fallback.first -> fallback.second
+                startIndex >= 0 -> fb.second.drop(startIndex + 1)
+                activeCtx.isBlank() || activeCtx == fb.first -> fb.second
                 else -> emptyList()
             }
             upcoming.take(CAR_QUEUE_MAX).map { s ->
                 val uri = if (s.url.startsWith("spotify:")) s.url else SPOTIFY_TRACK_PREFIX + s.spotifyTrackId
-                QueueItem(song = s, uri = uri, uid = fallback.first, provider = CONTEXT_FALLBACK_PROVIDER)
+                QueueItem(song = s, uri = uri, uid = fb.first, provider = CONTEXT_FALLBACK_PROVIDER)
             }
         } else emptyList()
         val rows = if (engineRows.isNotEmpty()) engineRows else fallbackRows
-        val activeSong = q.current ?: fallback?.second?.firstOrNull()?.takeIf { fallbackRows.isNotEmpty() }
+        val activeSong = q.current ?: fb?.second?.firstOrNull()?.takeIf { fallbackRows.isNotEmpty() }
         carQueue = rows
-        fun entry(id: Long, s: SongsModel) = app.myspoti.host.android.QueueEntry(id, s.title, s.singer, ArtworkProvider.uriFor(s.coverUri)?.toString())
+        fun entry(id: Long, s: SongsModel) = app.myspoti.host.android.QueueEntry(id, s.title, s.singer, carArtUri(s))
         val entries = listOfNotNull(activeSong?.let { entry(0L, it) }) + rows.mapIndexed { i, item -> entry(i + 1L, item.song) }
-        val fallbackTitle = fallback?.first?.let(::knownContextName).orEmpty()
+        val fallbackTitle = fb?.first?.let(::knownContextName).orEmpty()
         PlaybackService.updateQueue(
             title = contextName.ifBlank { fallbackTitle }.ifBlank { Graph.app.getString(app.myspoti.engine.R.string.next_up) },
             items = entries,
@@ -1459,7 +1511,7 @@ object SongPlayer {
     fun playSong(
         song: String, context: Context? = null, contextUri: String? = null, order: List<String>? = null, positionMs: Long? = null,
         songs: List<SongsModel>? = null, askExtensions: Boolean = true, alone: Boolean = false,
-        spotifyFirst: Boolean = true,
+        spotifyFirst: Boolean = true, skipNetworkWait: Boolean = false,
     ) {
         userActed()
         webSpotifyDue = null; webSpotifyFallback = false
@@ -1476,15 +1528,16 @@ object SongPlayer {
                 return
             }
         }
-        if (_activeDevice.value == null && com.music.spotui.data.NetworkStatus.checking) {
+        if (!skipNetworkWait && _activeDevice.value == null && com.music.spotui.data.NetworkStatus.checking) {
             val keepMixedQueue = MixedPlaylistQueue.dispatching
             waitingForNetwork = scope.launch {
-                val online = com.music.spotui.data.NetworkStatus.awaitOnline()
+                val probed = kotlinx.coroutines.withTimeoutOrNull(650L) { com.music.spotui.data.NetworkStatus.awaitOnline() }
+                val online = probed ?: com.music.spotui.data.NetworkStatus.isOnline(Graph.app)
                 waitingForNetwork = null
                 if (online) {
                     val previousDispatch = MixedPlaylistQueue.dispatching
                     MixedPlaylistQueue.dispatching = keepMixedQueue
-                    try { playSong(song, context, contextUri, order, positionMs, songs, askExtensions, alone, spotifyFirst) }
+                    try { playSong(song, context, contextUri, order, positionMs, songs, askExtensions, alone, spotifyFirst, skipNetworkWait = true) }
                     finally { MixedPlaylistQueue.dispatching = previousDispatch }
                 } else if (keepMixedQueue) MixedPlaylistQueue.step(forward = true)
                 else android.widget.Toast.makeText(Graph.app, app.myspoti.engine.R.string.no_internet_connection, android.widget.Toast.LENGTH_SHORT).show()
