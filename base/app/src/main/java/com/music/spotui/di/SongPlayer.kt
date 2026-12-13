@@ -263,7 +263,16 @@ object SongPlayer {
     val nowPlaying: State<NowPlaying> get() = _nowPlaying
     val engineQueue: State<EngineQueue> get() = _queue
     /** The rows the car's queue was last given, after the current song: the row with id n is carQueue[n - 1]. */
+    private const val CONTEXT_FALLBACK_PROVIDER = "context_fallback"
     private var carQueue: List<QueueItem> = emptyList()
+    private val carFallbackSongs = mutableStateOf<Pair<String, List<SongsModel>>?>(null)
+
+    internal fun updateCarFallbackSongs(contextUri: String, songs: List<SongsModel>) {
+        if (contextUri.isBlank() || songs.isEmpty()) return
+        if (carFallbackSongs.value?.first == contextUri) {
+            carFallbackSongs.value = contextUri to songs
+        }
+    }
 
     private val main = Handler(Looper.getMainLooper())
     private var boundState: CurrentSongState? = null
@@ -334,9 +343,9 @@ object SongPlayer {
         // Android Auto's queue follows the one on screen (Spotify's or the local player's), sent
         // only when it changes: the position reports never reach it.
         scope.launch {
-            androidx.compose.runtime.snapshotFlow { _queue.value to _nowPlaying.value.contextName }.collectLatest { (q, name) ->
+            androidx.compose.runtime.snapshotFlow { Triple(_queue.value, _nowPlaying.value.contextName, carFallbackSongs.value) }.collectLatest { (q, name, fallback) ->
                 kotlinx.coroutines.delay(CAR_QUEUE_SETTLE_MS)
-                publishCarQueue(q, name)
+                publishCarQueue(q, name, fallback)
             }
         }
         scope.launch { MyspotiRuntime.spotify.player.stalled.collect { on -> onSoundStalled(on) } }
@@ -592,6 +601,7 @@ object SongPlayer {
         fallbackWatch?.cancel(); fallbackWatch = null
         pendingSkip = 0; pendingSkips = 0; skipShownSeq++
         carQueue = emptyList()
+        carFallbackSongs.value = null
         soundStalled = false
         _repeatMode.value = LocalRepeat.OFF
         boundState?.let { it.shuffle.value = false; it.repeat.value = false }
@@ -623,7 +633,7 @@ object SongPlayer {
         currentTrackId = ""; currentContextUri = ""
         contextRegistry.clear(); contextRows.clear(); contextNames.clear(); library.clear()
         synchronized(wantedSaved) { wantedSaved.clear() }
-        _queue.value = EngineQueue(); apiQueue = null; restoredQueuePending = false; _nowPlaying.value = NowPlaying()
+        _queue.value = EngineQueue(); apiQueue = null; restoredQueuePending = false; _nowPlaying.value = NowPlaying(); carFallbackSongs.value = null
         lastTrackPrefs().edit().clear().apply(); savedLast = ""; resumeWhenReady = false
         savedSource = com.music.spotui.data.preferences.LastSession.SOURCE_SPOTIFY; savedAtMs = 0L; restoredLocal = false
         _activeDevice.value = null; if (MyspotiRuntime.isStarted) MyspotiRuntime.spotify.player.remoteControl = false; _sleepEndsAt.value = null; sleepFade?.cancel(); main.removeCallbacks(sleepFadeRunnable); sleepTrackId = null; spotifyFallbackId = null
@@ -713,11 +723,23 @@ object SongPlayer {
         }
         val artist = if (ad) "" else song?.singer ?: st?.singer?.value.orEmpty()
         val cover = if (ad) null else song?.coverUri ?: st?.coverUri?.value
+        val rawAlbum = if (ad) "" else song?.album ?: st?.album?.value.orEmpty()
+        val activeCtx = _nowPlaying.value.contextUri.ifBlank { carFallbackSongs.value?.first.orEmpty() }
+        val isPlaylistCtx = activeCtx.startsWith("spotify:playlist:") || activeCtx == LIKED_CONTEXT
+        val playlistName = if (!ad && isPlaylistCtx) {
+            _nowPlaying.value.contextName.ifBlank { knownContextName(activeCtx) }
+        } else ""
+        val displayAlbum = when {
+            ad -> ""
+            playlistName.isNotBlank() && rawAlbum.isNotBlank() && !rawAlbum.equals(playlistName, ignoreCase = true) -> "$playlistName • $rawAlbum"
+            playlistName.isNotBlank() -> playlistName
+            else -> rawAlbum
+        }
         PlaybackService.update(Graph.app, NowPlayingInfo(
             id = if (ad) "spotify:ad" else _nowPlaying.value.uri,
             title = title,
             artist = artist,
-            album = if (ad) "" else song?.album ?: st?.album?.value.orEmpty(),
+            album = displayAlbum,
             coverUrl = cover,
             durationMs = if (ad) 0L else getDuration(),
             positionMs = if (ad) 0L else getCurrentPosition(),
@@ -1141,15 +1163,41 @@ object SongPlayer {
      * [CAR_QUEUE_MAX]. A row's id is its place, which [Controls.skipToQueueItem] maps back through
      * [carQueue] (a uid is empty for some rows, and a local row's is an index that moves).
      */
-    private fun publishCarQueue(q: EngineQueue, contextName: String) {
-        val rows = (q.queued + q.nextUp).take(CAR_QUEUE_MAX)
+    private fun sameTrack(a: SongsModel, b: SongsModel): Boolean {
+        val aId = a.spotifyTrackId.ifBlank { a.url.removePrefix(SPOTIFY_TRACK_PREFIX) }
+        val bId = b.spotifyTrackId.ifBlank { b.url.removePrefix(SPOTIFY_TRACK_PREFIX) }
+        return (aId.isNotBlank() && aId == bId) || (a.url.isNotBlank() && a.url == b.url)
+    }
+
+    private fun publishCarQueue(
+        q: EngineQueue,
+        contextName: String,
+        fallback: Pair<String, List<SongsModel>>? = carFallbackSongs.value,
+    ) {
+        val engineRows = (q.queued + q.nextUp).take(CAR_QUEUE_MAX)
+        val fallbackRows = if (engineRows.isEmpty() && fallback != null && fallback.second.isNotEmpty()) {
+            val cur = q.current
+            val startIndex = if (cur == null) 0 else fallback.second.indexOfFirst { sameTrack(it, cur) }
+            val upcoming = when {
+                startIndex >= 0 -> fallback.second.drop(startIndex + 1)
+                _nowPlaying.value.contextUri.isBlank() || _nowPlaying.value.contextUri == fallback.first -> fallback.second
+                else -> emptyList()
+            }
+            upcoming.take(CAR_QUEUE_MAX).map { s ->
+                val uri = if (s.url.startsWith("spotify:")) s.url else SPOTIFY_TRACK_PREFIX + s.spotifyTrackId
+                QueueItem(song = s, uri = uri, uid = fallback.first, provider = CONTEXT_FALLBACK_PROVIDER)
+            }
+        } else emptyList()
+        val rows = if (engineRows.isNotEmpty()) engineRows else fallbackRows
+        val activeSong = q.current ?: fallback?.second?.firstOrNull()?.takeIf { fallbackRows.isNotEmpty() }
         carQueue = rows
         fun entry(id: Long, s: SongsModel) = app.myspoti.host.android.QueueEntry(id, s.title, s.singer, ArtworkProvider.uriFor(s.coverUri)?.toString())
-        val entries = listOfNotNull(q.current?.let { entry(0L, it) }) + rows.mapIndexed { i, item -> entry(i + 1L, item.song) }
+        val entries = listOfNotNull(activeSong?.let { entry(0L, it) }) + rows.mapIndexed { i, item -> entry(i + 1L, item.song) }
+        val fallbackTitle = fallback?.first?.let(::knownContextName).orEmpty()
         PlaybackService.updateQueue(
-            title = contextName.ifBlank { Graph.app.getString(app.myspoti.engine.R.string.next_up) },
+            title = contextName.ifBlank { fallbackTitle }.ifBlank { Graph.app.getString(app.myspoti.engine.R.string.next_up) },
             items = entries,
-            activeId = if (q.current != null) 0L else null,
+            activeId = if (activeSong != null) 0L else null,
         )
     }
 
@@ -1476,6 +1524,12 @@ object SongPlayer {
         YtmWebPlayback.stop()
         // A song of another provider (the catalog's): played as its Spotify recording once found, alone.
         if (song.startsWith(com.music.spotui.data.catalog.CatalogRuntime.PLAY_PREFIX)) { playCatalogSong(song, context, askExtensions); return }
+        val fallbackCtx = if (alone) null else contextUri ?: contextRegistry[song]
+        carFallbackSongs.value = when {
+            !alone && !fallbackCtx.isNullOrBlank() && !songs.isNullOrEmpty() -> fallbackCtx to songs
+            !alone && !fallbackCtx.isNullOrBlank() && carFallbackSongs.value?.first == fallbackCtx -> carFallbackSongs.value
+            else -> null
+        }
         val spoken = song.startsWith("episode:") || song.startsWith("chapter:")
         val routedId = if (spoken) null else spotifyTrackIdForPlayback(song)
         if (_activeDevice.value == null && askExtensions && com.music.spotui.extensions.AudioRoute.asks(routedId, com.music.spotui.extensions.Extensions.hasAudioSource())) {
@@ -4049,6 +4103,10 @@ object SongPlayer {
     }
 
     fun skipTo(item: QueueItem) {
+        if (item.provider == CONTEXT_FALLBACK_PROVIDER) {
+            playSong(item.song.url, contextUri = item.uid.ifBlank { null }, songs = carFallbackSongs.value?.second)
+            return
+        }
         if (item.provider == YtmDownloadRadio.PROVIDER) { YtmDownloadRadio.play(item.uri); return }
         if (item.provider == "ytmusic") { YtmWebPlayback.skipTo(item.uid); return }
         userActed()

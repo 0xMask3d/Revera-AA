@@ -193,11 +193,16 @@ object AutoBrowser {
         out
     }
 
+    private fun likedIcon(url: String?, context: Context = Graph.app): Uri? =
+        art(url?.takeIf { it.isNotBlank() } ?: LIKED_COVER_URL) ?: resource(context, "aa_ic_liked")
+
     private fun homeItem(item: HomeItem, group: String): MediaItem? = when (item) {
-        is HomeItem.Playlist -> browsable(
-            if (item.id == com.music.spotui.data.api.Api.HomeCache.LIKED_SONGS_ID) "liked" else "pl:${item.id}",
-            item.name, art(item.imageUrl), group = group,
-        ).takeIf { item.id.isNotBlank() }
+        is HomeItem.Playlist -> {
+            val isLiked = item.id == com.music.spotui.data.api.Api.HomeCache.LIKED_SONGS_ID
+            val icon = if (isLiked) likedIcon(item.imageUrl) else art(item.imageUrl)
+            browsable(if (isLiked) "liked" else "pl:${item.id}", item.name, icon, group = group)
+                .takeIf { item.id.isNotBlank() }
+        }
         is HomeItem.Album -> browsable("al:${item.id}", item.name, art(item.imageUrl), subtitle = item.artists, group = group).takeIf { item.id.isNotBlank() }
         is HomeItem.Artist -> browsable("ar:${item.id}|${item.name}", item.name, art(item.imageUrl), group = group).takeIf { item.id.isNotBlank() }
         else -> null
@@ -219,7 +224,8 @@ object AutoBrowser {
                 else -> return@mapNotNull null
             }
             if (id.isBlank() || !seen.add(mediaId)) return@mapNotNull null
-            browsable(mediaId, c.title, art(c.images.best(300)?.url), subtitle = c.subtitle.orEmpty(), group = title)
+            val icon = if (mediaId == "liked") likedIcon(c.images.best(300)?.url, context) else art(c.images.best(300)?.url)
+            browsable(mediaId, c.title, icon, subtitle = c.subtitle.orEmpty(), group = title)
         }.take(HOME_RECENTS)
     }
 
@@ -273,8 +279,9 @@ object AutoBrowser {
 
     // ── Search ──
 
+    private const val LIKED_COVER_URL = "https://misc.scdn.co/liked-songs/liked-songs-640.png"
     private val PLAYLIST_KEYWORD_REGEX = Regex(
-        """\b(playlist|playlists|hits|mix|mixes|daylist|top\s+\d+|best\s+of|essentials|vibes|party|workout|chill|lofi|lo\s+fi|beats|collection|liked\s+songs)\b""",
+        """\b(playlist|playlists|hits?|mix|mixes|daylist|daily\s+mix|top\s+\d+|top\s+hits|best\s+of|essentials|vibes|party|workout|chill|lofi|lo\s+fi|beats|collection|liked\s+songs|charts?|trending|favorites|favourites|evergreen|melodies|classics|nonstop|jukebox|discover\s+weekly|release\s+radar)\b""",
         RegexOption.IGNORE_CASE,
     )
     private val PLAYLIST_STRIP_REGEX = Regex("""\bplaylists?\b""", RegexOption.IGNORE_CASE)
@@ -315,14 +322,24 @@ object AutoBrowser {
                 val n = normalizeQuery(p.name)
                 tokens.all { n.contains(it) }
             }?.let { return it }
+            val bestByOverlap = valid.maxByOrNull { p ->
+                val n = normalizeQuery(p.name)
+                tokens.count { n.contains(it) }
+            }
+            if (bestByOverlap != null) {
+                val matched = tokens.count { normalizeQuery(bestByOverlap.name).contains(it) }
+                if (matched >= 2 || (allowFallbackFirst && matched >= 1)) return bestByOverlap
+            }
         }
         return if (allowFallbackFirst) valid.firstOrNull() else null
     }
 
     private suspend fun playPlaylistEntry(entry: com.music.spotui.data.entity.LibraryEntry): Boolean {
         val node = if (entry.spotifyId == com.music.spotui.data.api.Api.HomeCache.LIKED_SONGS_ID) "liked" else "pl:${entry.spotifyId}"
-        val page = contextPage(node)?.takeIf { it.tracks.isNotEmpty() } ?: return false
+        val loaded = contextPage(node)?.takeIf { it.tracks.isNotEmpty() } ?: return false
+        val page = if (loaded.name.isBlank() && entry.name.isNotBlank()) loaded.copy(name = entry.name) else loaded
         pages[page.uri] = page
+        SongPlayer.registerContextName(page.uri, page.name)
         play("t|${page.uri}|${page.tracks.first().url}")
         return true
     }
@@ -368,8 +385,10 @@ object AutoBrowser {
 
         fun addPlaylists() {
             playlistItems.forEach {
-                val id = if (it.spotifyId == com.music.spotui.data.api.Api.HomeCache.LIKED_SONGS_ID) "liked" else "pl:${it.spotifyId}"
-                out += browsable(id, it.name, art(it.coverUri), subtitle = it.subtitle, group = playlistsTitle)
+                val isLiked = it.spotifyId == com.music.spotui.data.api.Api.HomeCache.LIKED_SONGS_ID
+                val id = if (isLiked) "liked" else "pl:${it.spotifyId}"
+                val icon = if (isLiked) likedIcon(it.coverUri, context) else art(it.coverUri)
+                out += browsable(id, it.name, icon, subtitle = it.subtitle, group = playlistsTitle)
             }
         }
         fun addSongs() {
@@ -417,8 +436,9 @@ object AutoBrowser {
         val searchTerm = cleanPlaylistQuery(effectiveQuery)
         val target = normalizeQuery(searchTerm)
         val focus = extras?.getString("android.intent.extra.focus").orEmpty()
-        val isTrackFocus = focus == "vnd.android.cursor.item/audio"
-        val wantsPlaylist = !isTrackFocus && looksLikePlaylistQuery(effectiveQuery, extras)
+        val explicitPlaylist = looksLikePlaylistQuery(effectiveQuery, extras)
+        val isTrackFocus = focus == "vnd.android.cursor.item/audio" && !explicitPlaylist
+        val wantsPlaylist = explicitPlaylist
 
         if (!isTrackFocus && (target == "liked songs" || target == "my liked songs" || target == "liked")) {
             val page = contextPage("liked")?.takeIf { it.tracks.isNotEmpty() }
@@ -579,16 +599,26 @@ object AutoBrowser {
         }
         val first = kotlinx.coroutines.CompletableDeferred<ContextPageModel?>()
         scope.launch {
+            var latest: ContextPageModel? = null
             withTimeoutOrNull(FULL_LIST_MS) {
                 load().collect { r ->
-                    when {
-                        r is Response.Success && !first.isCompleted -> first.complete(r.data)
-                        r is Response.Success -> pages[r.data.uri] = r.data
-                        r is Response.Error && !first.isCompleted -> first.complete(null)
+                    when (r) {
+                        is Response.Success -> {
+                            latest = r.data
+                            pages[r.data.uri] = r.data
+                            if (r.data.tracks.isNotEmpty()) {
+                                SongPlayer.updateCarFallbackSongs(r.data.uri, r.data.tracks)
+                            }
+                            if (!first.isCompleted && (r.data.tracks.isNotEmpty() || r.data.complete)) {
+                                first.complete(r.data)
+                            }
+                        }
+                        is Response.Error -> if (!first.isCompleted) first.complete(latest)
+                        else -> Unit
                     }
                 }
             }
-            first.complete(null)
+            if (!first.isCompleted) first.complete(latest)
         }
         return withTimeoutOrNull(TIMEOUT_MS) { first.await() }
     }
@@ -652,20 +682,35 @@ class ArtworkProvider : android.content.ContentProvider() {
             return uriFor(t.coverUrl)
         }
 
+        private fun resolveUrl(url: String?): String? {
+            if (url.isNullOrBlank()) return null
+            return when {
+                url.startsWith("spotify:image:") -> "https://i.scdn.co/image/" + url.removePrefix("spotify:image:")
+                url.startsWith("spotify:mosaic:") -> "https://mosaic.scdn.co/640/" + url.removePrefix("spotify:mosaic:").split(':').joinToString("")
+                else -> url
+            }
+        }
+
         fun uriFor(url: String?): Uri? {
-            if (url.isNullOrBlank() || !allowed(url)) return null
-            return Uri.Builder().scheme("content").authority(AUTHORITY).appendPath("img").appendQueryParameter("u", url).build()
+            val resolved = resolveUrl(url) ?: return null
+            if (!allowed(resolved)) return null
+            return Uri.Builder().scheme("content").authority(AUTHORITY).appendPath("img").appendQueryParameter("u", resolved).build()
         }
 
         /**
-         * Only https URLs on the CDN hosts: a `file:` URL whose authority happens to be
+         * Only https URLs on Spotify's CDN hosts: a `file:` URL whose authority happens to be
          * an allowed host (`file://i.scdn.co/data/data/...`) must never reach Glide,
          * which would open the local path and hand this app's private files to any caller
          * (the provider is exported, for Android Auto).
          */
         private fun allowed(url: String): Boolean {
             val u = Uri.parse(url)
-            return u.scheme == "https" && u.host in allowedHosts
+            val host = u.host?.lowercase() ?: return false
+            return u.scheme == "https" && (
+                host in allowedHosts ||
+                    host == "scdn.co" || host.endsWith(".scdn.co") ||
+                    host == "spotifycdn.com" || host.endsWith(".spotifycdn.com")
+                )
         }
     }
 
