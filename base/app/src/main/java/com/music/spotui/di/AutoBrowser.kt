@@ -273,46 +273,189 @@ object AutoBrowser {
 
     // ── Search ──
 
+    private val PLAYLIST_KEYWORD_REGEX = Regex(
+        """\b(playlist|playlists|hits|mix|mixes|daylist|top\s+\d+|best\s+of|essentials|vibes|party|workout|chill|lofi|lo\s+fi|beats|collection|liked\s+songs)\b""",
+        RegexOption.IGNORE_CASE,
+    )
+    private val PLAYLIST_STRIP_REGEX = Regex("""\bplaylists?\b""", RegexOption.IGNORE_CASE)
+    private val NON_ALNUM_REGEX = Regex("""[^a-z0-9]+""")
+
+    private fun normalizeQuery(text: String): String =
+        NON_ALNUM_REGEX.replace(text.lowercase(), " ").trim()
+
+    private fun cleanPlaylistQuery(raw: String): String =
+        PLAYLIST_STRIP_REGEX.replace(raw, " ").replace(Regex("""\s+"""), " ").trim().ifBlank { raw.trim() }
+
+    private fun looksLikePlaylistQuery(query: String, extras: Bundle? = null): Boolean {
+        val focus = extras?.getString("android.intent.extra.focus").orEmpty()
+        if (focus == "vnd.android.cursor.item/playlist") return true
+        if (!extras?.getString("android.intent.extra.playlist").isNullOrBlank()) return true
+        val userQuery = extras?.getString("android.intent.extra.user_query").orEmpty()
+        return PLAYLIST_KEYWORD_REGEX.containsMatchIn(query) || PLAYLIST_KEYWORD_REGEX.containsMatchIn(userQuery)
+    }
+
+    private fun pickBestPlaylist(
+        playlists: List<com.music.spotui.data.entity.LibraryEntry>,
+        query: String,
+        allowFallbackFirst: Boolean,
+        exactOnly: Boolean = false,
+    ): com.music.spotui.data.entity.LibraryEntry? {
+        val valid = playlists.filter { it.spotifyId.isNotBlank() && !it.isFolder }
+        if (valid.isEmpty()) return null
+        val cleaned = normalizeQuery(cleanPlaylistQuery(query))
+        val target = cleaned.removePrefix("my ").trim().ifBlank { cleaned }
+        if (target.isEmpty()) return if (allowFallbackFirst) valid.firstOrNull() else null
+        valid.firstOrNull { normalizeQuery(it.name) == target }?.let { return it }
+        if (exactOnly) return null
+        valid.firstOrNull { normalizeQuery(it.name).startsWith(target) }?.let { return it }
+        valid.firstOrNull { normalizeQuery(it.name).contains(target) }?.let { return it }
+        val tokens = target.split(" ").filter { it.length >= 2 }
+        if (tokens.isNotEmpty()) {
+            valid.firstOrNull { p ->
+                val n = normalizeQuery(p.name)
+                tokens.all { n.contains(it) }
+            }?.let { return it }
+        }
+        return if (allowFallbackFirst) valid.firstOrNull() else null
+    }
+
+    private suspend fun playPlaylistEntry(entry: com.music.spotui.data.entity.LibraryEntry): Boolean {
+        val node = if (entry.spotifyId == com.music.spotui.data.api.Api.HomeCache.LIKED_SONGS_ID) "liked" else "pl:${entry.spotifyId}"
+        val page = contextPage(node)?.takeIf { it.tracks.isNotEmpty() } ?: return false
+        pages[page.uri] = page
+        play("t|${page.uri}|${page.tracks.first().url}")
+        return true
+    }
+
     suspend fun search(query: String): List<MediaItem> {
         if (!awaitPlayer()) throw AudioNotReady("search")
+        val searchTerm = cleanPlaylistQuery(query)
         // The last answer: the music comes first, the podcasts and episodes in a second one.
-        val r = lastResult { Graph.api.searchEverything(query) } ?: return emptyList()
-        val context = Graph.app
-        val songs = r.songs.take(10)
-        val out = ArrayList<MediaItem>()
-        songs.firstOrNull()?.let { out += radioItem(context, it.url, it.url, it.title) }
-        val songsTitle = context.getString(R.string.aa_songs)
-        songs.forEach { out += playable("", it, songsTitle) }
-        val playlists = context.getString(R.string.aa_playlists)
-        r.playlists.filter { it.spotifyId.isNotBlank() && !it.isFolder }.take(8).forEach {
-            out += browsable("pl:${it.spotifyId}", it.name, art(it.coverUri), subtitle = it.subtitle, group = playlists)
+        val (r, libraryPlaylists) = kotlinx.coroutines.coroutineScope {
+            val searchJob = async { lastResult { Graph.api.searchEverything(searchTerm) } }
+            val libraryJob = async {
+                runCatching {
+                    (firstResult { Graph.api.getLibrary() } ?: emptyList())
+                        .filter { it.isPlaylist && it.spotifyId.isNotBlank() && !it.isFolder }
+                }.getOrDefault(emptyList())
+            }
+            searchJob.await() to libraryJob.await()
         }
+        if (r == null && libraryPlaylists.isEmpty()) return emptyList()
+        val context = Graph.app
+        val target = normalizeQuery(searchTerm)
+        val matchedLibrary = if (target.isNotEmpty()) {
+            libraryPlaylists.filter {
+                val n = normalizeQuery(it.name)
+                n.isNotEmpty() && (n == target || n.contains(target) || (n.length >= 3 && target.contains(n)))
+            }
+        } else emptyList()
+        val seenPl = HashSet<String>()
+        val mergedPlaylists = ArrayList<com.music.spotui.data.entity.LibraryEntry>()
+        (matchedLibrary + r?.playlists.orEmpty().filter { it.spotifyId.isNotBlank() && !it.isFolder }).forEach {
+            if (seenPl.add(it.spotifyId)) mergedPlaylists += it
+        }
+        val playlistItems = mergedPlaylists.take(8)
+        val topSongExact = r?.songs?.firstOrNull()?.let { normalizeQuery(it.title) == target } == true
+        val preferPlaylists = looksLikePlaylistQuery(query) ||
+            matchedLibrary.isNotEmpty() ||
+            (!topSongExact && pickBestPlaylist(playlistItems, query, allowFallbackFirst = false, exactOnly = true) != null)
+
+        val songs = r?.songs.orEmpty().take(if (preferPlaylists) 6 else 8)
+        val out = ArrayList<MediaItem>()
+        val playlistsTitle = context.getString(R.string.aa_playlists)
+        val songsTitle = context.getString(R.string.aa_songs)
+
+        fun addPlaylists() {
+            playlistItems.forEach {
+                val id = if (it.spotifyId == com.music.spotui.data.api.Api.HomeCache.LIKED_SONGS_ID) "liked" else "pl:${it.spotifyId}"
+                out += browsable(id, it.name, art(it.coverUri), subtitle = it.subtitle, group = playlistsTitle)
+            }
+        }
+        fun addSongs() {
+            songs.firstOrNull()?.let { out += radioItem(context, it.url, it.url, it.title) }
+            songs.forEach { out += playable("", it, songsTitle) }
+        }
+
+        if (preferPlaylists) {
+            addPlaylists()
+            addSongs()
+        } else {
+            addSongs()
+            addPlaylists()
+        }
+
         val albums = context.getString(R.string.aa_albums)
-        r.albums.filter { it.spotifyId.isNotBlank() }.take(8).forEach {
+        r?.albums.orEmpty().filter { it.spotifyId.isNotBlank() }.take(6).forEach {
             out += browsable("al:${it.spotifyId}", it.name, art(it.coverUri), subtitle = it.artists, group = albums)
         }
         val artists = context.getString(R.string.aa_artists)
-        r.artists.filter { it.id.isNotBlank() }.take(8).forEach {
+        r?.artists.orEmpty().filter { it.id.isNotBlank() }.take(6).forEach {
             out += browsable("ar:${it.id}|${it.name}", it.name, art(it.coverUri), group = artists)
         }
         val podcasts = context.getString(R.string.recents_filter_podcasts)
-        r.shows.filter { it.id.isNotBlank() }.take(8).forEach {
+        r?.shows.orEmpty().filter { it.id.isNotBlank() }.take(6).forEach {
             out += browsable("sh:${it.id}", it.name, art(it.coverUri), subtitle = it.publisher, group = podcasts)
         }
         val episodes = context.getString(R.string.show_tab_episodes)
-        r.episodes.take(8).forEach { out += playable("", it, episodes) }
+        r?.episodes.orEmpty().take(6).forEach { out += playable("", it, episodes) }
         return out
     }
 
-    /** Voice search ("play X on Myspoti"): the best matching track. */
-    suspend fun playFromSearch(query: String): Boolean {
+    /** Voice search ("play X on Myspoti"): resolves matching playlists when requested, else the best track. */
+    suspend fun playFromSearch(query: String, extras: Bundle? = null): Boolean {
         // A cold start asks before the page is up: waiting gives the answer, returning at
         // once would tell the driver nothing matched.
         if (!awaitPlayer()) {
             android.util.Log.w("Myspoti", "voice search dropped: the player page is not ready")
             return false
         }
-        val song = (firstResult { Graph.api.searchEverything(query) })?.songs?.firstOrNull() ?: return false
+        val playlistHint = extras?.getString("android.intent.extra.playlist")?.takeIf { it.isNotBlank() }
+        val effectiveQuery = (playlistHint ?: query).trim()
+        if (effectiveQuery.isBlank()) return false
+
+        val searchTerm = cleanPlaylistQuery(effectiveQuery)
+        val target = normalizeQuery(searchTerm)
+        val focus = extras?.getString("android.intent.extra.focus").orEmpty()
+        val isTrackFocus = focus == "vnd.android.cursor.item/audio"
+        val wantsPlaylist = !isTrackFocus && looksLikePlaylistQuery(effectiveQuery, extras)
+
+        if (!isTrackFocus && (target == "liked songs" || target == "my liked songs" || target == "liked")) {
+            val page = contextPage("liked")?.takeIf { it.tracks.isNotEmpty() }
+            if (page != null) {
+                pages[page.uri] = page
+                play("t|${page.uri}|${page.tracks.first().url}")
+                return true
+            }
+        }
+
+        val (results, libraryPlaylists) = kotlinx.coroutines.coroutineScope {
+            val searchJob = async { firstResult { Graph.api.searchEverything(searchTerm) } }
+            val libraryJob = async {
+                if (isTrackFocus) emptyList()
+                else runCatching {
+                    (firstResult { Graph.api.getLibrary() } ?: emptyList())
+                        .filter { it.isPlaylist && it.spotifyId.isNotBlank() && !it.isFolder }
+                }.getOrDefault(emptyList())
+            }
+            searchJob.await() to libraryJob.await()
+        }
+
+        if (!isTrackFocus) {
+            val libMatch = pickBestPlaylist(libraryPlaylists, effectiveQuery, allowFallbackFirst = false)
+            if (libMatch != null && playPlaylistEntry(libMatch)) return true
+
+            val publicPlaylists = results?.playlists.orEmpty()
+            val topSongExact = results?.songs?.firstOrNull()?.let { normalizeQuery(it.title) == target } == true
+            val publicMatch = when {
+                wantsPlaylist -> pickBestPlaylist(publicPlaylists, effectiveQuery, allowFallbackFirst = true)
+                !topSongExact -> pickBestPlaylist(publicPlaylists, effectiveQuery, allowFallbackFirst = false, exactOnly = true)
+                else -> null
+            }
+            if (publicMatch != null && playPlaylistEntry(publicMatch)) return true
+        }
+
+        val song = results?.songs?.firstOrNull() ?: return false
         play("t||${song.url}")
         return true
     }
