@@ -19,6 +19,7 @@ Get the newest signed APK from **[Latest Release](https://github.com/0xMask3d/Re
 ## Gemini Support on Android Auto
 
 * **How it works:** Gemini and Google Assistant voice playback and search work on Android Auto while Revera AA is already playing a song or running in the background on Android Auto.
+* **Remote Playback Control from Another Phone:** Log in with the same Spotify account on a second phone to control playback directly on Android Auto. During a drive, a passenger can change songs, browse, or launch playlists right from their own phone without connecting it to the car or touching the head unit. Unlike most other unofficial Android Auto music clients, remote control works seamlessly without extra setup.
 * **Scope:** Gemini voice control is for the active Android Auto session only and is not designed for standalone phone playback.
 
 ## Android Auto Improvements
