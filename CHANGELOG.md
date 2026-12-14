@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.0.12
+- Android Auto & Gemini support: public stable build with Gemini voice search and playlist playback on Android Auto.
+- Fix missing Android Auto tab icons in release builds by keeping `aa_ic_*` and `msp_ic_*` drawables via `res/raw/keep.xml`.
+- Fix Android Auto Queue displaying stale radio tracks when switching to another playlist or song.
+- Increase CI release build heap settings for reliable signed public releases.
+
+## 1.0.11
+- First standalone public stable fork release (`app.revera.aa`) with isolated data and upstream update polling disabled.
+- Add Android Auto Now Playing **Start song radio** and **Repeat** controls.
+- Add Android Auto Gemini/voice playlist search, shuffle, prewarm, and playlist autoplay radio fixes.
+
 Release notes for Revera and the original Myspoti project. The app and release pages use the version sections below.
 
 ## Unreleased
