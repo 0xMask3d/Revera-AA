@@ -1,88 +1,20 @@
 # Changelog
 
 ## 1.0.13
-- Add Spotify style active dot indicators under Shuffle, Song Radio, Repeat All, and Repeat One on Android Auto.
-- Highlight Song Radio automatically while Spotify Song Radio or Artist Radio is playing.
+- Android Auto active indicators: add circular indicator dots under Shuffle, Song Radio, Repeat All, and Repeat One so active states remain clear on Android Auto's monochrome bar.
+- Live Song Radio highlight: detect active Spotify Song Radio and Artist Radio playback in NowPlayingInfo so the Song Radio button highlights while radio is playing.
+- Documentation & public release: highlight Gemini voice playback support (available on Android Auto while Revera AA is already playing or running in the background on Android Auto) and clarify this is an independent Android Auto-only build with no changes to the phone app.
 
 ## 1.0.12
-- Android Auto & Gemini support: public stable build with Gemini voice search and playlist playback on Android Auto.
-- Fix missing Android Auto tab icons in release builds by keeping `aa_ic_*` and `msp_ic_*` drawables via `res/raw/keep.xml`.
-- Fix Android Auto Queue displaying stale radio tracks when switching to another playlist or song.
-- Increase CI release build heap settings for reliable signed public releases.
+- Android Auto & Gemini support: public stable release with Gemini voice search and playlist playback on Android Auto (active while playing or running in the background on Android Auto).
+- Fix missing Android Auto tab icons in signed release builds by keeping `aa_ic_*` and `msp_ic_*` drawables via `res/raw/keep.xml`.
+- Fix Android Auto Queue displaying stale radio tracks after switching playlists or songs.
+- Increase CI release build heap allocation for reliable public builds.
 
 ## 1.0.11
-- First standalone public stable fork release (`app.revera.aa`) with isolated data and upstream update polling disabled.
-- Add Android Auto Now Playing **Start song radio** and **Repeat** controls.
-- Add Android Auto Gemini/voice playlist search, shuffle, prewarm, and playlist autoplay radio fixes.
-
-Release notes for Revera and the original Myspoti project. The app and release pages use the version sections below.
-
-## Unreleased
-
-## 1.1.0-beta.3
-
-Changes since beta 2, published on December 6, 2026 at 00:40 (Krasnoyarsk time).
-
-- **Switching music accounts**: stop the previous player and clear its current track, queue, saved playback session and notification. Late Spotify updates cannot restore the old session before a new play.
-
-- **Offline playback and lyrics**: prefer downloaded audio and keep cached lyrics available offline.
-- **Download quality**: choose whether to require or prefer the selected level. Requiring CD or Hi-Res checks the downloaded FLAC parameters and rejects files below that level. Prefer mode permits a fallback and marks it in Downloads. Both layouts show actual file formats and a library format summary. Existing downloads are unchanged.
-- **Playback recovery**: detect silent Spotify dealer connections, recover playback control sessions and handle lost native devices. YouTube Music recovery also handles audio ownership across page transitions. These recovery paths remain under testing.
-- **Secondary audio and artwork**: add signed-in YouTube Music as an audio source alongside a Spotify account, separate heading fonts, and extension-provided artist/album artwork. Signed-in secondary-source playback still needs device validation.
-- **APK installation**: preserve the existing package and signing lineage while using SHA-256 for the rotated signature, addressing the installation digest error reported by affected testers.
-- **Player and settings**: use the launcher mark in player notifications, keep streaming quality controls visible in Immersive, and update the Discord invite.
-
-- **Playback diagnostics**: exported reports include native engine state, pending skips and its last 400 in-memory log entries, passed through the report's existing masking.
-
-- **Native playback command freeze**: cancelling or timing out a command while a playback state report was in progress could leave the command queue locked permanently. Failed commands now release the queue even after cancellation.
-
-- **Mixed-language lyrics**: translation stays available when the song’s overall language matches the target. For Russian translations of mixed-script songs, foreign fragments are sent in one batch and placed back into the original lines; repeated fragments are reused. Other targets use one request for the whole text. Neither path sends separate language-detection or per-line requests. Unchanged responses show a toast instead of activating the translation button. Matching translations supplied by the lyrics source remain usable.
-
-## 1.1.0-beta.2
-
-Changes since beta1, published on December 1, 2026 at 19:44 (Krasnoyarsk time).
-
-- **Spotify Resume after a lost session**: an empty Connect device list no longer counts as remote playback. With native playback enabled, Play returns to the native engine instead of timing out while resuming an empty Web Player session. Playback on a real remote device stays remote.
-- **Spotify playback recovery**: a failed native stream no longer claims it is still playing. When the Web Player acknowledges Next without moving, Revera retries the intended track once before reloading the player.
-- **YouTube Music pauses**: dismiss the inactivity confirmation and resume playback when it interrupts a listening session. A deliberate user pause stays paused.
-- **Queue and playlists**: keep the mixed queue when reconnecting after going offline, prevent the queue from disappearing during synchronization, and recover playlist pickers when their stored selection is unavailable.
-- **Search on Android 10–12L and TV**: use the compatible UTF-8 URL encoder for catalogue queries, preventing the missing-method crash caused by the Android 13-only overload.
-- **NewPipe compatibility on older Android**: package compatible Java library APIs, including the immutable stream collectors used for music-video lookup.
-- **Volume controls**: optional pause when media volume reaches zero and resume when it rises again, with separate switches off by default. Resume applies only to the same song paused by this feature.
-- **Lossless only on Wi-Fi**: an optional playback switch in Classic and Immersive limits extension streaming to known compressed formats outside Wi-Fi, with Spotify fallback. Cached answers are checked again and the active extension stream is reopened when Wi-Fi disconnects. Local downloads are unaffected.
-- **Translations**: expanded Korean, filled missing Russian app and Wear OS strings, translated Japanese onboarding and account prompts, and updated common labels across supported languages. Native Player is now called «Нативный плеер» in Russian.
-- **Debug packages**: ARMv8, ARMv7, universal and TV APKs use the existing signing lineage. Debug versions automatically include their source commit as `1.1.0-beta.2+<hash>`; the updater ignores that metadata when comparing versions.
-
-**Playback recovery is still under testing.** These changes address specific failures; they do not establish that every long-session or rapid-skip stall is fixed. Include the complete beta2 version and a diagnostic export in playback bug reports.
-
-## 1.1.0-beta.1
-
-- **YouTube Music account**: select YTM for Android Home, library and search, with compact shelves, speed dial, pins, liked music and playlist actions. Streams play through its web player with native controls, background playback and lyrics timed to the actual media position.
-- **YTM downloads and radio**: download tracks and lists through installed download-source extensions, keep their YTM identity and play them locally. Online recommendations can follow single songs and downloads. **Continue after playlist** is a separate switch, off by default; playlist rows no longer include the doubled suggestions YTM returns below its own list. The queue filters use YTM's own choices.
-- **Immersive cover size**: adjust the regular cover with a slider capped at 45% of the previous full-screen expansion range, then use a separate **Full-screen cover art** switch. The regular size is kept when switching modes; labels use Immersive typography.
-- **Russian display settings**: translated Smooth display and Cool down when hot, including their descriptions and active status.
-
-- **Live Radio shuffle**: turning off Live Radio prevents an in-progress shuffle from starting a station afterward.
-
-- **Live Radio stats for nerds**: while a station plays, Stats for nerds shows a Live Radio stream section read from the stream itself: protocol (HLS, Icecast, SHOUTcast, HTTP), the stream URL and where redirects ended, codec with profile, sample rate, mono or stereo, MIME type, server, stream format and the stream's own metadata. The bit rate is measured from the bytes received (or, for HLS, the playlist variant being played); a server's announced bit rate and the directory's listing are shown apart and marked as unverified. What a stream does not tell shows as not available.
-- **Live Radio favorites**: the star in the player saves the station playing to Live Radio favorites (and removes it again), in both looks and on TV. Spotify likes and extension songs are unchanged. Favorites can be moved with a new Move button on the list, the way playlists are, and the order is kept.
-- **Live Radio share**: sharing a station sends only the stream address the player is using (for HLS, its playlist), nothing else.
-- **Live Radio home**: the suggested stations are a new random draw of the directory every time the page opens or is pulled down, and a Shuffle button plays a random working station of the whole directory, trying a few streams at most.
-- **Lyrics and queue on Live Radio**: their buttons are greyed out while a station plays and work as before for every other source.
-
-- **Skip stuck on the native player**: the Next button's native-player path could hang for ever on one step and then only queue taps ("playing but not playing, can't skip"). Each step now times out after 8 s; a skip that leaves the player on the same song is asked again after 6 s, then the next song is played by name, then the page takes over. The stuck steps are written to the log.
-- **Stuck on an ad**: when a skip made Spotify queue an ad the native player has no way past ("ad stalled" in the log), it stopped on the old song at 0:00 and ignored every skip. It now hands over to the page at once, which plays the ad and the songs after it, and plays the next song.
-- **Skip that does nothing**: when a skip left the player on the same song, paused or silent (the page was reloading, dead or answered "ok" and did nothing), the skip stayed held for ever. Now, 7 s after a skip that has not moved on, the next song is played by name; if the page is still on the same song 6 s later, it is loaded again and plays on. A pause, a later skip, an ad or another device playing cancels the check.
-- **120 Hz and heat**: Settings > Data & battery has Smooth display (asks the screen for its highest refresh rate, 120 Hz where it has it, at the current resolution; on by default) and Cool down when hot (on by default). When Android reports the phone is warm, the app drops to 60 Hz, lowers video and animation rates and stops wallpaper videos and looping artwork until the phone has been cooler for a minute. The battery saver still caps at 60 Hz.
-- **Themes** (Spicetify-style): Settings has a Themes page in both looks. Install a `theme.json` from your phone or a link, pick the theme and one of its colour schemes (accent, page, cards, text, muted text; optional text size and hidden parts). Catppuccin, Rosé Pine, Dracula, Nord, Gruvbox and Tokyo Night come with the app. An extension's look applies over the theme; see docs/themes.
-- **Match the wallpaper** (Themes, on by default): the accent, page, card and text colours follow the wallpaper every time it changes, from the picture or frames of the video.
-- **Wallpaper**: Settings has a Wallpaper page in both looks (Classic: Appearance; Immersive: Display) that sets a picture or a silent looping video behind every page, from your phone, a link or an extension's `ui.wallpapers`, with a dimming slider. The Immersive look's glass and frosted bars show it through. Videos stop in the energy saver and when the app is not on screen; the black background setting hides it.
-
-- **Native Spotify playback**: rapid Next taps can jump directly to their destination when the current queue is known.
-
-- **Native Spotify playback**: slow background preloading no longer blocks Next. Cold playback requests the header and first audio fragment together. Seeking reuses buffered startup audio and does not wait for an unrelated preload.
-
-- **Native Spotify playback**: fixes playback stopping on the last song of a list. The end-of-list event now carries the song so autoplay survives a device change, a Connect transfer no longer holds up the next command's acknowledgement (rapid Next taps no longer wait seconds per song), a device that takes playback without being picked here is undone so the music comes back to the phone, and a dropped dealer connection re-registers and resumes the song from where it stopped even when the app was marked paused.
+- First independent public stable fork build (`app.revera.aa`) focused solely on Android Auto usability and accessibility, with isolated app data and upstream update checks disabled.
+- Add Android Auto Now Playing **Start Song Radio** and **Repeat** controls alongside Like and Shuffle.
+- Add Android Auto Gemini/voice playlist search, playlist shuffle, `onPrepare` startup prewarm, and playlist autoplay radio fixes.
 
 ## 1.0.10
 

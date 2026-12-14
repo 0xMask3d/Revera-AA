@@ -1,39 +1,44 @@
 <!-- REVERA-AA-START -->
-# Revera AA (Android Auto & Gemini Edition)
+# Revera AA (Independent Android Auto Edition)
 
-An independent, standalone Android Auto focused fork of [caruno-git/Revera](https://github.com/caruno-git/Revera) with **Gemini voice playback support**, enhanced Android Auto controls, and public stable releases ready for testing.
+An independent fork of [caruno-git/Revera](https://github.com/caruno-git/Revera) focused exclusively on **Android Auto usability and accessibility**. Nothing was changed in the regular Android phone app UI; every improvement targets the in-car Android Auto experience, with public stable builds ready for download and testing.
 
-## Highlights & Features
-* **Gemini Voice Playback Support on Android Auto:** Ask Gemini or Google Assistant in your car to play your playlists, songs, albums, or artists directly through Revera.
-* **Now Playing Controls:** Quick access to **Like**, **Shuffle**, **Start Song Radio**, and **Repeat** directly on the Android Auto Now Playing screen.
-* **Fixed Android Auto Queue Sync:** Switching playlists immediately clears stale radio queues so the car Queue screen always reflects what is actually playing.
-* **Release Build Tab Icons:** Preserves all Android Auto browse tab icons (`Home`, `Library`, `Podcasts`, `Downloads`) in minified stable builds.
-* **Playlist Autoplay Radio:** Automatically continues playback into song radio when reaching the end of a playlist.
-* **Isolated Fork Build (`app.revera.aa`):** Installs side by side with official Revera with its own app data, signing key, and disabled upstream update checks so official updates never overwrite your fork install.
+## Gemini Support on Android Auto
+* **How it works:** Gemini and Google Assistant voice playback and search work **on Android Auto while Revera AA is already playing a song or running in the background on Android Auto**.
+* **Scope:** Gemini voice control is for the active Android Auto session only and is not designed for standalone phone playback.
 
-## Download Stable Build (Public Testing)
-Get the latest public stable APK from the [Releases page](https://github.com/0xMask3d/Revera-AA/releases/latest):
-* **ARMv8 (`Revera-*-ARMv8.apk`):** Recommended for modern 64 bit Android phones.
-* **ARMv7 (`Revera-*-ARMv7.apk`):** Older 32 bit Android devices.
-* **Universal (`Revera-*-universal.apk`):** Works on both ARMv8 and ARMv7 devices.
+## Android Auto Improvements
+* **Gemini & Voice Search Playback:** Matches your playlists, albums, artists, and tracks accurately via Android Auto voice commands while playing in the car.
+* **Spotify-Style Now Playing Controls:** Four quick buttons (**Like**, **Shuffle**, **Start Song Radio**, and **Repeat**) with crisp circular active indicator dots under **Shuffle**, **Song Radio**, **Repeat All**, and **Repeat One**, plus automatic Song Radio highlighting during radio playback.
+* **Reliable Queue Sync:** Clears stale radio queues immediately when switching playlists so the Android Auto Queue always matches what is actually playing.
+* **Playlist Shuffle & Faster Startup:** Adds a Shuffle button inside Android Auto playlists and prewarms the player on connect to reduce startup delay.
+* **Release Tab Icons Preserved:** Keeps all Android Auto browse tab icons (`Home`, `Library`, `Podcasts`, `Downloads`) intact in minified stable builds.
+* **Playlist Autoplay Radio:** Automatically continues into Spotify Song Radio at the end of a playlist or when skipping past the final track.
+* **Fully Independent Build (`app.revera.aa`):** Separate app data, private signing key for in-place fork updates, and upstream update checks disabled so official updates never overwrite your install.
 
-> **Tip for Android Auto:** After installing, enable **App info > Battery usage > Allow background activity** for Revera so Android Auto can wake playback smoothly when connecting to your car.
+## Public Stable Download
+Download the latest public stable APK from [Releases](https://github.com/0xMask3d/Revera-AA/releases/latest):
+* **`Revera-*-ARMv8.apk`:** Modern 64-bit Android phones (recommended).
+* **`Revera-*-ARMv7.apk`:** Older 32-bit Android phones.
+* **`Revera-*-universal.apk`:** Works on both ARMv8 and ARMv7 devices.
+* **`Revera-*-TV.apk`:** Android TV / Google TV devices.
+
+> **Android Auto Setup Tip:** Enable **App info > Battery usage > Allow background activity** for Revera so Android Auto can wake and keep playback active in the background.
 
 ## Fork Changelog
 ### v1.0.13 (Stable)
-* **Spotify Style Active Indicators:** Added solid circular dots under **Shuffle**, **Song Radio**, **Repeat All**, and **Repeat One** on Android Auto.
-* **Live Song Radio State:** Highlights Song Radio automatically during radio playback.
+* Added circular active indicator dots under **Shuffle**, **Song Radio**, **Repeat All**, and **Repeat One** to match Spotify's Android Auto Now Playing UI.
+* Added live Spotify Song Radio and Artist Radio detection so the Song Radio button highlights automatically while radio is playing.
+* Clarified Android Auto Gemini voice playback support (available while playing or running in the background on Android Auto) and independent Android Auto-only scope.
 
 ### v1.0.12 (Stable)
-* **Fixed Android Auto Tab Icons:** Added `res/raw/keep.xml` so release resource shrinking keeps `aa_ic_*` and `msp_ic_*` drawables intact.
-* **Fixed Stale Car Queue:** Cleared stale queue entries on playlist switches and validated active track matching in `publishCarQueue`.
-* **Gemini Voice Support:** Full Android Auto voice search and playlist matching support ready for public testing.
-* **CI Stability:** Increased release build heap allocation for reliable signed builds.
+* Fixed missing Android Auto browse tab icons in release builds via `res/raw/keep.xml`.
+* Fixed Android Auto Queue showing stale radio tracks when switching playlists or songs.
+* Increased release build heap settings for reliable public signed APKs.
 
 ### v1.0.11 (Stable)
-* First public standalone stable release under isolated package ID `app.revera.aa` with upstream update polling disabled.
-* Added Android Auto Now Playing **Start Song Radio** and **Repeat** custom actions.
-* Included Android Auto voice/Gemini playlist search improvements and playlist autoplay radio fixes.
+* First standalone public stable fork build (`app.revera.aa`) with isolated data and upstream update polling disabled.
+* Added Android Auto Now Playing **Start Song Radio** and **Repeat** buttons, Gemini/voice playlist search, playlist shuffle, startup prewarm, and playlist autoplay radio continuation.
 
 ---
 <!-- REVERA-AA-END -->
