@@ -2468,10 +2468,21 @@ class SpotifyPlayer(private val bridge: Bridge, private val scope: CoroutineScop
     val streamingLevel: String get() = if (mirroring) MIRROR_QUALITY else audioQuality
 
     /** What the page plays now: bitrate (bit/s, 0 = unknown) and codec ("audio/mp4; codecs=…"). */
-    suspend fun audioInfo(): Pair<Int, String> = runCatching {
-        val o = bridge.call("player.audioInfo") as? JsonObject ?: return@runCatching 0 to ""
-        (o["bitrate"]?.jsonPrimitive?.content?.toDoubleOrNull()?.toInt() ?: 0) to (o["mime"]?.jsonPrimitive?.content.orEmpty())
-    }.getOrDefault(0 to "")
+    suspend fun audioInfo(expectedUri: String? = _shown.value?.item?.uri): Pair<Int, String> {
+        if (expectedUri.isNullOrBlank()) return 0 to ""
+        val native = audio?.takeIf { it.on && it.holdsPlayback && !it.mirrors && !mirroring }
+        if (native != null) {
+            val n = native.now?.value
+            return if (n?.uri == expectedUri && n.bitrate > 0 && n.codec.isNotBlank()) n.bitrate to n.codec else 0 to ""
+        }
+        if (!bridge.ready.value || _shown.value?.item?.uri != expectedUri) return 0 to ""
+        return try {
+            val o = bridge.call("player.audioInfo", quiet = true) as? JsonObject ?: return 0 to ""
+            if (_shown.value?.item?.uri != expectedUri || audio?.let { it.on && it.holdsPlayback && !it.mirrors } == true) return 0 to ""
+            (o["bitrate"]?.jsonPrimitive?.content?.toDoubleOrNull()?.toInt() ?: 0) to (o["mime"]?.jsonPrimitive?.content.orEmpty())
+        } catch (e: kotlinx.coroutines.CancellationException) { throw e }
+        catch (e: Exception) { 0 to "" }
+    }
 
     private suspend fun applyAudioQuality() {
         val level = streamingLevel

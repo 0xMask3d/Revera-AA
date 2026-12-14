@@ -95,6 +95,8 @@ class NativeEngine(
         val authors: List<Pair<String, String>> = emptyList(),
         val albumUri: String? = null,
         val speed: Double = 1.0,
+        val bitrate: Int = 0,
+        val codec: String = "",
     )
 
     private val _now = kotlinx.coroutines.flow.MutableStateFlow<Now?>(null)
@@ -115,17 +117,17 @@ class NativeEngine(
     }
 
     private fun publishNow(p: Playback?, positionMs: Long, playing: Boolean, buffering: Boolean = false) {
-        publishNowTrack(p?.track, positionMs, playing, buffering)
+        publishNowTrack(p?.track, positionMs, playing, buffering, p?.media?.bitrate ?: 0, p?.media?.codec.orEmpty())
     }
 
-    private fun publishNowTrack(track: SmTrack?, positionMs: Long, playing: Boolean, buffering: Boolean = false) {
+    private fun publishNowTrack(track: SmTrack?, positionMs: Long, playing: Boolean, buffering: Boolean = false, bitrate: Int = 0, codec: String = "") {
         val m = track?.metadata
         _now.value = if (m == null) null else Now(
             m.uri, m.name.orEmpty(), m.authors.mapNotNull { it.name }.joinToString(", "), m.groupName.orEmpty(),
             m.images.filter { it.url != null }.minByOrNull { kotlin.math.abs((it.width ?: 0) - 300) }?.url,
             m.duration, playing, positionMs, env.nowMs(), m.contextUri, buffering,
             m.authors.mapNotNull { a -> a.name?.let { (a.uri ?: "") to it } }, m.groupUri,
-            effectiveSpeed(m.uri, track.contentType),
+            effectiveSpeed(m.uri, track.contentType), bitrate, codec,
         )
     }
 
