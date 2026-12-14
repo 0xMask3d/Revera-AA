@@ -363,7 +363,7 @@ object SongPlayer {
         // Android Auto's queue follows the one on screen (Spotify's or the local player's), sent
         // only when it changes: the position reports never reach it.
         scope.launch {
-            androidx.compose.runtime.snapshotFlow { Triple(_queue.value, _nowPlaying.value.contextName, carFallbackSongs.value) }.collectLatest { (q, name, fallback) ->
+            androidx.compose.runtime.snapshotFlow { Pair(Triple(_queue.value, _nowPlaying.value.contextName, carFallbackSongs.value), Pair(_nowPlaying.value.uri, _nowPlaying.value.contextUri)) }.collectLatest { (triple, _) -> val (q, name, fallback) = triple
                 kotlinx.coroutines.delay(CAR_QUEUE_SETTLE_MS)
                 publishCarQueue(q, name, fallback)
             }
@@ -1226,10 +1226,18 @@ object SongPlayer {
         val fb = if (fallback != null && activeCtx.isNotBlank() && activeCtx != fallback.first) {
             carFallbackSongs.value = null; null
         } else fallback
-        val engineRows = (q.queued + q.nextUp).take(CAR_QUEUE_MAX)
+        val activeUri = _nowPlaying.value.uri
+        val qCurId = q.current?.let { it.spotifyTrackId.ifBlank { it.url.removePrefix(SPOTIFY_TRACK_PREFIX) } }.orEmpty()
+        val activeId = trackIdOf(activeUri)
+        val queueStale = activeId.isNotBlank() && qCurId.isNotBlank() && qCurId != activeId
+        val engineRows = if (queueStale) emptyList() else (q.queued + q.nextUp).take(CAR_QUEUE_MAX)
         val fallbackRows = if (engineRows.isEmpty() && fb != null && fb.second.isNotEmpty()) {
-            val cur = q.current
-            val startIndex = if (cur == null) 0 else fb.second.indexOfFirst { sameTrack(it, cur) }
+            val cur = q.current?.takeIf { !queueStale }
+            val startIndex = when {
+                activeId.isNotBlank() -> fb.second.indexOfFirst { it.spotifyTrackId == activeId || it.url == activeUri }
+                cur != null -> fb.second.indexOfFirst { sameTrack(it, cur) }
+                else -> 0
+            }
             val upcoming = when {
                 startIndex >= 0 -> fb.second.drop(startIndex + 1)
                 activeCtx.isBlank() || activeCtx == fb.first -> fb.second
@@ -1241,7 +1249,9 @@ object SongPlayer {
             }
         } else emptyList()
         val rows = if (engineRows.isNotEmpty()) engineRows else fallbackRows
-        val activeSong = q.current ?: fb?.second?.firstOrNull()?.takeIf { fallbackRows.isNotEmpty() }
+        val activeSong = (if (queueStale) null else q.current)
+            ?: fb?.second?.firstOrNull { activeId.isNotBlank() && (it.spotifyTrackId == activeId || it.url == activeUri) }
+            ?: fb?.second?.firstOrNull()?.takeIf { fallbackRows.isNotEmpty() }
         carQueue = rows
         fun entry(id: Long, s: SongsModel) = app.myspoti.host.android.QueueEntry(id, s.title, s.singer, carArtUri(s))
         val entries = listOfNotNull(activeSong?.let { entry(0L, it) }) + rows.mapIndexed { i, item -> entry(i + 1L, item.song) }
@@ -1578,6 +1588,9 @@ object SongPlayer {
         // A song of another provider (the catalog's): played as its Spotify recording once found, alone.
         if (song.startsWith(com.music.spotui.data.catalog.CatalogRuntime.PLAY_PREFIX)) { playCatalogSong(song, context, askExtensions); return }
         val fallbackCtx = if (alone) null else contextUri ?: contextRegistry[song]
+        if (!fallbackCtx.isNullOrBlank() && fallbackCtx != currentContextUri) {
+            _queue.value = EngineQueue()
+        }
         carFallbackSongs.value = when {
             !alone && !fallbackCtx.isNullOrBlank() && !songs.isNullOrEmpty() -> fallbackCtx to songs
             !alone && !fallbackCtx.isNullOrBlank() && carFallbackSongs.value?.first == fallbackCtx -> carFallbackSongs.value
