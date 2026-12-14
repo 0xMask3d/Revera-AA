@@ -1009,6 +1009,8 @@ class SpotifyPlayer(private val bridge: Bridge, private val scope: CoroutineScop
             val wait = when (reason) { "past the end" -> END_STUCK_MS; SILENT -> 0L; else -> STUCK_MS }
             if (k != key) { key = k; since = now; attempts = 0; if (reason != SILENT) { dueAt = now + wait; continue } }
             if (now - since < wait) { dueAt = since + wait; continue }
+            if (attempts >= 2 && (reason == "past the end" || reason == "paused at the end") &&
+                (wantedRepeat ?: s.repeat) != Repeat.TRACK) continue
             since = now
             attempts++
             silentSince = 0L
@@ -1025,14 +1027,37 @@ class SpotifyPlayer(private val bridge: Bridge, private val scope: CoroutineScop
             // A song stuck at its end moves on; one stuck in its middle goes on where it was.
             val onward = reason == "past the end" || reason == "paused at the end"
             // A frozen page answers nothing: straight to the reload.
+            val recoveryMove = userMoveAt
             if (attempts == 1 && !bridge.ping()) attempts = 2
+            if (repairsHeld() || pausedByUser || userMoveAt != recoveryMove ||
+                !sameQueueAnchor(lastWithSong()?.item, s.item)) {
+                key = null; attempts = 0; notStalled(); continue
+            }
             // A licence answered 401 a moment ago: the page's token is stale, a seek only asks the
             // same token again (and is refused while the element waits for its key): the reload.
             if (attempts == 1 && staleTokenStall(now - app.myspoti.spotify.bridge.PageAuth.licenceUnauthorizedAt, media?.keyWaits ?: 0)) {
                 bridge.logger?.invoke("a licence was answered 401: the page's token is stale, reloading")
                 attempts = 2
             }
+            if (onward && (wantedRepeat ?: s.repeat) != Repeat.TRACK) {
+                // A live queue must advance in place. Playing a context by URI from a stale
+                // snapshot can restart an earlier section, lose shuffle order or manual entries.
+                if (attempts == 1) runCatching {
+                    if (!repairsHeld() && !pausedByUser && userMoveAt == recoveryMove &&
+                        sameQueueAnchor(lastWithSong()?.item, s.item) && !engineHolds() && !remoteActive) {
+                        bridge.logger?.invoke("stall recovery: advancing existing queue, no context restart")
+                        bridge.call("player.next", timeoutMs = PLAY_TIMEOUT_MS)
+                    }
+                }.onFailure { if (it is kotlinx.coroutines.CancellationException) throw it }
+                else {
+                    bridge.logger?.invoke("stall recovery: next not confirmed; holding queue rather than restarting context")
+                    // Do not keep sending next on a stationary snapshot. Leave explicit user skips available.
+                    key = k; attempts = 2; since = now
+                }
+                continue
+            }
             if (attempts == 1) runCatching { if (onward) playOn(s) else seek(s.positionAt(now)) }
+                .onFailure { if (it is kotlinx.coroutines.CancellationException) throw it }
             else {
                 attempts = 0
                 reloadAndPlayOn(if (onward) s else s.copy(positionMs = s.positionAt(now), timestampMs = now), next = onward)
@@ -2481,9 +2506,11 @@ class SpotifyPlayer(private val bridge: Bridge, private val scope: CoroutineScop
 
     /** Read only the page queue, without reconciling playback from the page's player state. */
     suspend fun readQueue(): Queue? {
-        if (playbackReset) return null
+        if (playbackReset || !bridge.ready.value) return null
+        val before = _state.value?.item
         val result = queue(bridge.call("player.queue", quiet = true))
-        return result.takeUnless { playbackReset }
+        val after = _state.value?.item
+        return result.takeUnless { playbackReset || !sameQueueAnchor(before, after) }
     }
 
     /**
@@ -2717,6 +2744,9 @@ class SpotifyPlayer(private val bridge: Bridge, private val scope: CoroutineScop
         }
 
         fun onwardTarget(s: PlayerState, nextUp: List<NowPlaying>): String? = onwardItem(s, nextUp)?.uri
+
+        internal fun sameQueueAnchor(before: NowPlaying?, after: NowPlaying?): Boolean =
+            before?.uri == after?.uri && before?.uid == after?.uid
 
         /**
          * Why [s] looks stalled at [now], or null. A song is stalled when its clock ran past
