@@ -134,6 +134,10 @@ jobs:
           # Revera-<version>-ARMv8.apk, -ARMv7.apk, -universal.apk, -TV.apk (betas: Revera-Beta-...).
           # The app's update check picks this phone's one (UpdateChecker.apkAsset).
           ./gradlew assembleRelease :app:collectApks \
+            --max-workers=2 \
+            -Dorg.gradle.jvmargs="-Xmx4g -XX:MaxMetaspaceSize=1g" \
+            -Dkotlin.daemon.jvmargs="-Xmx4g" \
+            -Pkotlin.daemon.jvmargs="-Xmx4g" \
             -PappVersionName="$VERSION" \
             -PappVersionCode="$VERSION_CODE" \
             -PupdateRepo="$GITHUB_REPOSITORY"
