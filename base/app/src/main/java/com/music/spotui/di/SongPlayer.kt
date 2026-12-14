@@ -506,6 +506,14 @@ object SongPlayer {
         override fun playFromSearch(query: String, extras: android.os.Bundle?) { scope.launch { AutoBrowser.playFromSearch(query, extras) } }
         override fun setRemoteVolume(volume: Int) = SongPlayer.setRemoteVolume(volume)
         override fun setShuffle(on: Boolean) = SongPlayer.setShuffle(on)
+        override fun startRadio() {
+            val uri = _nowPlaying.value.uri
+            if (uri.startsWith("spotify:track:")) AutoBrowser.play("radio|$uri|$uri")
+        }
+        override fun cycleRepeat() {
+            SongPlayer.cycleRepeat()
+            pushNotification(null, boundState?.likeState?.value ?: false)
+        }
         override val isEpisode: Boolean get() = SongPlayer.isEpisode
         override fun skipBy(deltaMs: Long) {
             // Past the end of the episode a +15 s is the normal end: on to the next item.
@@ -569,6 +577,7 @@ object SongPlayer {
             coverUrl = p.getString("cover", "").orEmpty().ifBlank { null }, durationMs = durationMs, positionMs = positionMs,
             playing = false, liked = state.likeState.value, shuffle = state.shuffle.value == true,
             episode = uri.startsWith("spotify:episode:") || uri.startsWith("spotify:chapter:"),
+            repeat = _repeatMode.value,
         ))
         // Spotify's own queue too: the page's replaces it once it reports.
         val rest = com.music.spotui.data.preferences.LastSession.decodeQueue(p.getString("queue", null))
@@ -792,6 +801,7 @@ object SongPlayer {
             shuffle = isShuffleOn(),
             episode = !ad && isEpisode,
             streamed = streamedNow(),
+            repeat = if (ad) 0 else _repeatMode.value,
             speed = when {
                 ad -> 1f
                 LocalPlayer.active.value && !routing -> LocalPlayer.rate()
