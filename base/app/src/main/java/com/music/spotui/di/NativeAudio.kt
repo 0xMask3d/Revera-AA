@@ -573,8 +573,9 @@ object NativeAudio : app.myspoti.spotify.AccountAudio, app.myspoti.spotify.sync.
         observerScope.launch {
             e.events.collect { ev ->
                 if (engine !== e) return@collect
-                lastEvent = ev.toString().take(120)
-                log("event $ev")
+                val description = if (ev === EngineEvent.Disconnected) "Disconnected" else ev.toString()
+                lastEvent = description.take(120)
+                log("event $description")
                 if (ev is EngineEvent.Failure || ev is EngineEvent.Unauthorized) log("attention: $ev")
                 // The player itself failed (the licence refused, the file unreadable): the page takes over.
                 if (ev is EngineEvent.Failure && ev.message.startsWith("player:")) setAside(ev.message)
