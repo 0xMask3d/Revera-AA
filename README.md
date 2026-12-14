@@ -20,6 +20,10 @@ Get the latest public stable APK from the [Releases page](https://github.com/0xM
 > **Tip for Android Auto:** After installing, enable **App info > Battery usage > Allow background activity** for Revera so Android Auto can wake playback smoothly when connecting to your car.
 
 ## Fork Changelog
+### v1.0.13 (Stable)
+* **Spotify Style Active Indicators:** Added solid circular dots under **Shuffle**, **Song Radio**, **Repeat All**, and **Repeat One** on Android Auto.
+* **Live Song Radio State:** Highlights Song Radio automatically during radio playback.
+
 ### v1.0.12 (Stable)
 * **Fixed Android Auto Tab Icons:** Added `res/raw/keep.xml` so release resource shrinking keeps `aa_ic_*` and `msp_ic_*` drawables intact.
 * **Fixed Stale Car Queue:** Cleared stale queue entries on playlist switches and validated active track matching in `publishCarQueue`.

@@ -54,6 +54,7 @@ data class NowPlayingInfo(
     val streamed: Boolean = true,
     val speed: Float = 1f,
     val repeat: Int = 0,
+    val radio: Boolean = false,
 ) {
     /**
      * Audio goes on, or is about to: a song plays or loads, or an ad break runs. An ad is shown
@@ -66,7 +67,7 @@ data class NowPlayingInfo(
 
     /** Everything but the position: a moving position alone is not a new state. */
     fun sameAs(other: NowPlayingInfo) = sameMetadata(other) && playing == other.playing && buffering == other.buffering &&
-        liked == other.liked && shuffle == other.shuffle && repeat == other.repeat && episode == other.episode && streamed == other.streamed &&
+        liked == other.liked && shuffle == other.shuffle && repeat == other.repeat && radio == other.radio && episode == other.episode && streamed == other.streamed &&
         kotlin.math.abs(speed - other.speed) < 0.01f
 
     /** The session's metadata is the same (what it carries with its artwork, sent again only when it changes). */
@@ -418,7 +419,7 @@ class PlaybackService : MediaBrowserServiceCompat() {
             .addCustomAction(ACTION_SHUFFLE, getString(if (info.shuffle) R.string.msp_shuffle_off else R.string.msp_shuffle_on),
                 if (info.shuffle) R.drawable.msp_ic_shuffle_on else R.drawable.msp_ic_shuffle)
         if (!info.episode && info.id.startsWith("spotify:track:")) {
-            pb.addCustomAction(ACTION_RADIO, getString(R.string.msp_start_radio), R.drawable.msp_ic_radio)
+            pb.addCustomAction(ACTION_RADIO, getString(R.string.msp_start_radio), if (info.radio) R.drawable.msp_ic_radio_on else R.drawable.msp_ic_radio)
         }
         pb.addCustomAction(ACTION_REPEAT, getString(repeatLabel), repeatIcon)
         session.setPlaybackState(pb

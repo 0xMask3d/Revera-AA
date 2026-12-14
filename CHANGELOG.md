@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.13
+- Add Spotify style active dot indicators under Shuffle, Song Radio, Repeat All, and Repeat One on Android Auto.
+- Highlight Song Radio automatically while Spotify Song Radio or Artist Radio is playing.
+
 ## 1.0.12
 - Android Auto & Gemini support: public stable build with Gemini voice search and playlist playback on Android Auto.
 - Fix missing Android Auto tab icons in release builds by keeping `aa_ic_*` and `msp_ic_*` drawables via `res/raw/keep.xml`.
