@@ -478,7 +478,7 @@ object NativeAudio : app.myspoti.spotify.AccountAudio, app.myspoti.spotify.sync.
         return true
     }
 
-    internal fun isAtEndOfContext(): Boolean = engine?.hasNoPlayingNext() == true
+    internal fun isAtEndOfContext(): Boolean = !SongPlayer.hasSongAfter() || engine?.now?.value == null
 
     internal fun triggerSongRadioIfAtEnd(seedUri: String?, fallbackContextUri: String? = null): Boolean =
         startNativeSongRadio(seedUri, fallbackContextUri)
@@ -490,8 +490,11 @@ object NativeAudio : app.myspoti.spotify.AccountAudio, app.myspoti.spotify.sync.
                 log("network returned: rebuilding native engine for $trackUri at ${positionMs}ms")
                 stop()
                 foreground()
+                val e = ready()
+                val since = e.clockMs()
                 val ctx = contextUri?.takeIf { it.isNotBlank() } ?: trackUri
-                play(ctx, trackUri.takeIf { it != ctx }, positionMs = positionMs.takeIf { it > 0L })
+                if (trackUri != ctx) e.play(ctx, trackUri) else e.play(ctx)
+                if (positionMs > 0L && e.awaitLoaded(trackUri, since, LOAD_WAIT_MS)) e.seekTo(positionMs)
             }.onFailure { t ->
                 log("network recovery failed: ${t.message}")
                 SongPlayer.playColdResumeFromNative()
