@@ -1,13 +1,13 @@
 <!-- REVERA-AA-START -->
 # Revera AA
 
-**[Download Latest APK](https://github.com/0xMask3d/Revera-AA/releases/latest)**
+**[Download Latest APK](https://github.com/hunter-pkg/Revera-AA/releases/latest)**
 
 An independent fork of [caruno-git/Revera](https://github.com/caruno-git/Revera) focused exclusively on Android Auto usability and accessibility. Nothing is changed in the regular Android phone UI; every change targets the in car Android Auto experience.
 
 ## Download
 
-Get the newest signed APK from **[Latest Release](https://github.com/0xMask3d/Revera-AA/releases/latest)** (always points to the newest release):
+Get the newest signed APK from **[Latest Release](https://github.com/hunter-pkg/Revera-AA/releases/latest)** (always points to the newest release):
 
 * **`Revera-*-ARMv8.apk`:** Modern 64 bit Android phones (recommended).
 * **`Revera-*-ARMv7.apk`:** Older 32 bit Android phones.
