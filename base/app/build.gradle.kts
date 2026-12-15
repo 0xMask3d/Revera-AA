@@ -52,7 +52,7 @@ android {
     val beta = findProperty("appVersionName") == null || version.contains("-beta")
     defaultConfig {
         applicationId = if (automixLab) "app.revera.automixlab" else "app.revera.aa"
-        manifestPlaceholders["appLabel"] = if (automixLab) "Revera Mix Lab" else "Revera"
+        manifestPlaceholders["appLabel"] = if (automixLab) "Revera Mix Lab" else "Revera-AA"
         // The adb command line (com.music.spotui.cli): betas and debug builds only.
         manifestPlaceholders["cliEnabled"] = beta.toString()
         minSdk = 29
@@ -121,7 +121,7 @@ android {
         debug {
             applicationIdSuffix = ".debug"
             versionNameSuffix = "+${rootProject.extra["reveraGitCommit"]}"
-            manifestPlaceholders["appLabel"] = if (automixLab) "Revera Mix Lab" else "Revera"
+            manifestPlaceholders["appLabel"] = if (automixLab) "Revera Mix Lab" else "Revera-AA"
             manifestPlaceholders["cliEnabled"] = "true"
         }
         release {

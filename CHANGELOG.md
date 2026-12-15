@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.16
+
+* Updated app display name to **Revera-AA** to distinguish it clearly from official Revera.
+* Updated launcher icon with the new Revera-AA Android Auto badge.
+
 ## 1.0.15
 * **In App Updater Repository Update:** Updated the built in GitHub Releases updater and verification checks to `hunter-pkg/Revera-AA` so future releases prompt automatically inside the app.
 * **Upgrade Note:** Users on v1.0.14 or earlier need one manual install of v1.0.15 without uninstalling; v1.0.16 and later will prompt with **Update available** inside the app.
