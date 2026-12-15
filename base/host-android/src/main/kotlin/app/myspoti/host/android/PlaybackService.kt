@@ -110,7 +110,7 @@ interface PlaybackControls {
     fun seekTo(ms: Long)
     fun setLiked(liked: Boolean)
     fun playFromMediaId(mediaId: String)
-    fun playFromSearch(query: String)
+    fun playFromSearch(query: String, extras: Bundle? = null)
     fun setRemoteVolume(volume: Int)
     fun setShuffle(on: Boolean) {}
     /** What plays is a podcast episode. */
@@ -124,6 +124,8 @@ interface PlaybackControls {
      * for a mirrored (unheard) song: not the user's pause, so it must not stop the local player.
      */
     fun ignoreSystemPause(): Boolean = false
+    /** Prewarm the player and network stack as soon as Android Auto connects or prepares. */
+    fun prepare() {}
 }
 
 /** Android Auto / media browser content. */
@@ -289,7 +291,10 @@ class PlaybackService : MediaBrowserServiceCompat() {
 
     private val callback = object : MediaSessionCompat.Callback() {
         override fun onPlay() = command("play") { play() }
-        override fun onPrepare() { AppLog.d("media session: prepare") }
+        override fun onPrepare() {
+            AppLog.d("media session: prepare")
+            command("prepare", wake = false) { prepare() }
+        }
         override fun onPause() = systemPause("pause") { pause() }
         override fun onSkipToNext() = headset(HeadsetButtons.Command.NEXT)
         override fun onSkipToPrevious() = headset(HeadsetButtons.Command.PREVIOUS)
@@ -318,7 +323,8 @@ class PlaybackService : MediaBrowserServiceCompat() {
         override fun onSkipToQueueItem(id: Long) = command("queue row $id") { skipToQueueItem(id) }
         override fun onPlayFromSearch(query: String, extras: Bundle?) = command("play from search") {
             // "Play music" with no words (Assistant, the car's voice button) is a plain play, not a search.
-            if (query.isBlank()) play() else playFromSearch(query)
+            val playlistHint = extras?.getString("android.intent.extra.playlist").orEmpty()
+            if (query.isBlank() && playlistHint.isBlank()) play() else playFromSearch(query, extras)
         }
         override fun onCustomAction(action: String, extras: Bundle?) {
             when (action) {
@@ -694,6 +700,8 @@ class PlaybackService : MediaBrowserServiceCompat() {
             android.util.Log.w("Myspoti", "media browser: empty root for $clientPackageName")
             return BrowserRoot(EMPTY_ROOT_ID, null)
         }
+        // Prewarm the player as soon as Android Auto or Assistant binds, before onPlay arrives.
+        command("prepare", wake = false) { prepare() }
         // Media resumption (Android Auto on a new connection, the system's resume card): the system asks
         // for the "recent" root, whose only item is what played last. Without it a reconnected car has
         // nothing to restart (#142).
