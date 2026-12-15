@@ -98,9 +98,10 @@ object UpdateChecker {
         // reads the list: the newest beta, compared with [isNewer].
         // Both channels read the list: the repository also carries Myspoti's releases (2.x, whose
         // "latest" is one of them), never this app's.
-        val bust = if (force) "&_=${System.currentTimeMillis()}" else ""
-        val url = "$repo/api/v1/repos/carunodev/Revera/releases?limit=20$bust"
-        val request = Request.Builder().url(url).header("Accept", "application/json")
+        val url = "$repo/releases?per_page=20"
+        val request = Request.Builder().url(url)
+            .header("Accept", "application/vnd.github+json")
+            .header("User-Agent", "Revera-AA/${BuildConfig.VERSION_NAME}")
             .apply { if (force) { header("Cache-Control", "no-cache, no-store, max-age=0"); header("Pragma", "no-cache") } }.build()
         http.newCall(request).execute().use { r ->
             if (!r.isSuccessful) return@use Fetch.Err(r.code == 429 || (r.code == 403 && r.header("x-ratelimit-remaining") == "0"))
@@ -109,7 +110,7 @@ object UpdateChecker {
             // Betas and releases are two apps (different package names, one cannot update the
             // other): each one is offered its own channel only.
             // A pre-release that is not a version of the app (a test build's tag) is never offered.
-            Fetch.Ok(newest(list, directBase = repo))
+            Fetch.Ok(newest(list, directBase = BuildConfig.PROJECT_URL))
         }
     } catch (e: Exception) { Fetch.Err(false) }
 

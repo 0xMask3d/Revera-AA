@@ -7,12 +7,12 @@ import org.junit.Test
 
 class UpdateCheckerTest {
     @Test fun forgejoApkUsesDirectHostAndRejectsForeignPaths() {
-        val direct = "https://dl.caruno.wtf:8443"
-        val path = "/carunodev/Revera/releases/download/v1.0.8/Revera-1.0.8-ARMv8.apk"
-        assertEquals(direct + path, UpdateChecker.directAsset("https://revera.caruno.wtf$path", "v1.0.8", direct))
-        assertEquals("", UpdateChecker.directAsset("https://example.org$path", "v1.0.8", direct))
-        assertEquals("", UpdateChecker.directAsset("https://revera.caruno.wtf$path", "v1.0.9", direct))
-        assertEquals("", UpdateChecker.directAsset("https://revera.caruno.wtf${path.replace("/Revera/", "/Other/")}", "v1.0.8", direct))
+        val direct = "https://github.com/0xMask3d/Revera-AA"
+        val path = "/0xMask3d/Revera-AA/releases/download/v1.0.14/Revera-1.0.14-ARMv8.apk"
+        assertEquals("https://github.com$path", UpdateChecker.directAsset("https://github.com$path", "v1.0.14", direct))
+        assertEquals("", UpdateChecker.directAsset("https://example.org$path", "v1.0.14", direct))
+        assertEquals("", UpdateChecker.directAsset("https://github.com$path", "v1.0.15", direct))
+        assertEquals("", UpdateChecker.directAsset("https://github.com${path.replace("/Revera-AA/", "/Other/")}", "v1.0.14", direct))
     }
     @Test fun numericHotfixIsNewerThanItsBase() {
         assertFalse(UpdateChecker.isNewer("1.0.4", "1.0.4-2"))

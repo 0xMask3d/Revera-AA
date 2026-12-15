@@ -60,7 +60,8 @@ android {
         // CI release builds pass the tag's version (-PappVersionName / -PappVersionCode).
         versionCode = rootProject.extra["reveraVersionCode"] as Int
         versionName = version
-        buildConfigField("String", "UPDATE_BASE_URL", "\"\"")
+        val updateRepo = (findProperty("updateRepo") as String?)?.takeIf { it.isNotBlank() } ?: "0xMask3d/Revera-AA"
+        buildConfigField("String", "UPDATE_BASE_URL", "\"https://api.github.com/repos/$updateRepo\"")
         buildConfigField("String", "PROJECT_URL", "\"$projectUrl\"")
         buildConfigField("String", "APK_NAME", "\"$APK_NAME\"")
         val badgeServerUrl = (findProperty("badgeServerUrl") as String?) ?: System.getenv("MYSPOTI_BADGE_SERVER_URL") ?: "https://gta.caruno.wtf:8788"
