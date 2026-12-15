@@ -2824,7 +2824,7 @@ object SongPlayer {
         userActed()
         NativeAudio.clearAsideForRecovery()
         if (api.player.localMute && !AccountSync.holdsSpotifyPage && !com.music.spotui.connect.RemoteAdMute.muting) {
-            runCatching { api.player.setLocalMute(false) }
+            scope.launch { runCatching { api.player.setLocalMute(false) } }
         }
         if (YtmRuntime.chosen && !YtmWebPlayback.active && !LocalPlayer.active.value && _nowPlaying.value.uri.startsWith("ytmusic:track:")) {
             val np = _nowPlaying.value
