@@ -87,7 +87,7 @@ fun SettingsScreen(navController: NavController) {
             IconButton(onClick = { if (sub != null) sub = null else navController.popBackStack() }) {
                 Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.accessibility_navigate_back), tint = AppText)
             }
-            Text(stringResource(when (sub) { SUB_TRANSITIONS -> R.string.settings_transitions_title; SUB_WALLPAPER -> R.string.wallpaper_title; SUB_THEMES -> R.string.themes_title; else -> R.string.settings_title }),
+            Text(stringResource(when (sub) { "library-backup" -> R.string.library_sync_title; SUB_TRANSITIONS -> R.string.settings_transitions_title; SUB_WALLPAPER -> R.string.wallpaper_title; SUB_THEMES -> R.string.themes_title; else -> R.string.settings_title }),
                 color = AppText, fontSize = 20.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
             if (sub == null) IconButton(onClick = { query = if (query == null) "" else null }) {
                 Icon(androidx.compose.material.icons.Icons.Default.Search, contentDescription = stringResource(R.string.settings_search), tint = AppText)
@@ -128,6 +128,10 @@ fun SettingsScreen(navController: NavController) {
                 }
                 return@Column
             }
+        }
+        if (sub == "library-backup") {
+            LibrarySyncScreen(back = { sub = null })
+            return@Column
         }
         if (sub == SUB_TRANSITIONS) {
             Column(Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState()).navigationBarsPadding()) {
@@ -631,6 +635,10 @@ fun SettingsScreen(navController: NavController) {
             // The account provider: where the library is read from and extension plays are counted (one at a time),
             // with the counting itself right under it.
             AccountProviderRows()
+            Column(Modifier.fillMaxWidth().clickable { sub = "library-backup" }.padding(horizontal = 20.dp, vertical = 14.dp)) {
+                Text(stringResource(R.string.library_sync_title), color = AppText, fontSize = 16.sp)
+                Text(stringResource(R.string.library_sync_experimental), color = AppMuted, fontSize = 12.sp)
+            }
             if (com.music.spotui.data.preferences.AccountProviderPref.id != app.myspoti.api.account.AccountProviders.NONE)
                 OptionRow(
                     label = stringResource(R.string.settings_connect_mirror_title),

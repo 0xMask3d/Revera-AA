@@ -77,7 +77,7 @@ import com.music.spotui.ui.screens.shareDiagnosticReport
 import kotlinx.coroutines.launch
 
 /** Where the Immersive Settings are: the list of categories, one category, or a choice inside it. */
-internal enum class SettingsPage { Root, Playback, Sources, Lyrics, StreamingWifi, StreamingCell, Crossfade, Downloads, DownloadQuality, Storage, Data, Display, Look, Rotation, Language, LyricsLanguage, App, Accounts, Library, Wallpaper, Themes }
+internal enum class SettingsPage { Root, Playback, Sources, Lyrics, StreamingWifi, StreamingCell, Crossfade, Downloads, DownloadQuality, Storage, Data, Display, Look, Rotation, Language, LyricsLanguage, App, Accounts, Library, Wallpaper, Themes, LibraryBackup }
 
 private val StreamingChoices = listOf(
     Triple(StreamingQuality.AUTO, R.string.quality_streaming_auto, R.string.quality_streaming_auto_detail),
@@ -152,7 +152,8 @@ fun ImmersiveSettingsScreen(navController: NavController) {
             SettingsPage.Language -> LanguagePage(back)
             SettingsPage.LyricsLanguage -> LyricsLanguagePage(back)
             SettingsPage.App -> AppPage(navController, back)
-            SettingsPage.Accounts -> AccountsPage(back)
+            SettingsPage.Accounts -> AccountsPage(open, back)
+            SettingsPage.LibraryBackup -> com.music.spotui.ui.screens.LibrarySyncScreen(immersive = true, back = back)
             SettingsPage.Library -> LibraryPage(navController, back)
             SettingsPage.Wallpaper -> WallpaperPage(back)
             SettingsPage.Themes -> ThemesPage(back)
@@ -1406,7 +1407,7 @@ private fun AppPage(navController: NavController, back: () -> Unit) {
 
 /** The Spotify accounts kept on the phone ([com.music.spotui.ui.components.AccountsList]), and signing this one out. */
 @Composable
-private fun AccountsPage(back: () -> Unit) {
+private fun AccountsPage(open: (SettingsPage) -> Unit, back: () -> Unit) {
     val ctx = androidx.compose.ui.platform.LocalContext.current
     // Passing the setup to or from another of the user's devices (a QR code, the same Wi-Fi).
     var passSend by remember { mutableStateOf(false) }
@@ -1457,6 +1458,7 @@ private fun AccountsPage(back: () -> Unit) {
             }
         }
         immersiveGroup("accounts") {
+            row { ImmersiveGroupRow(stringResource(R.string.library_sync_title), detail = stringResource(R.string.library_sync_experimental), chevron = true, onClick = { open(SettingsPage.LibraryBackup) }) }
             row { com.music.spotui.ui.components.AccountsList() }
         }
         immersiveGroup("sign-out") {
