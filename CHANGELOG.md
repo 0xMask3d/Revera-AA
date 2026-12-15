@@ -1,7 +1,7 @@
 # Changelog
 
 ## 1.0.14
-- In-app updates via GitHub Releases: enabled automatic and manual update checks against `0xMask3d/Revera-AA`. Existing `v1.0.13` users need to install `v1.0.14` manually once; future releases will prompt with **Update available** inside the app.
+- In-app updates via GitHub Releases: enabled automatic and manual update checks against `hunter-pkg/Revera-AA`. Existing `v1.0.13` users need to install `v1.0.14` manually once; future releases will prompt with **Update available** inside the app.
 - TV branding sync: replaced the upstream Orpheon Android TV banner with Revera branding (`caruno-git#51`).
 - Second Phone Remote Control (Passenger Mode): documented controlling active Android Auto playback from another phone logged into the same Spotify account.
 

@@ -7,8 +7,8 @@ import org.junit.Test
 
 class UpdateCheckerTest {
     @Test fun forgejoApkUsesDirectHostAndRejectsForeignPaths() {
-        val direct = "https://github.com/0xMask3d/Revera-AA"
-        val path = "/0xMask3d/Revera-AA/releases/download/v1.0.14/Revera-1.0.14-ARMv8.apk"
+        val direct = "https://github.com/hunter-pkg/Revera-AA"
+        val path = "/hunter-pkg/Revera-AA/releases/download/v1.0.14/Revera-1.0.14-ARMv8.apk"
         assertEquals("https://github.com$path", UpdateChecker.directAsset("https://github.com$path", "v1.0.14", direct))
         assertEquals("", UpdateChecker.directAsset("https://example.org$path", "v1.0.14", direct))
         assertEquals("", UpdateChecker.directAsset("https://github.com$path", "v1.0.15", direct))

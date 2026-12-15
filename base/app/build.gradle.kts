@@ -31,7 +31,7 @@ val ABI_NAMES = mapOf("arm64-v8a" to "ARMv8", "armeabi-v7a" to "ARMv7")
  * instead of trying an APK it cannot install over itself.
  */
 val APK_NAME = "Revera"
-val projectUrl = "https://github.com/0xMask3d/Revera-AA"
+val projectUrl = "https://github.com/hunter-pkg/Revera-AA"
 
 android {
     testOptions {
@@ -60,7 +60,7 @@ android {
         // CI release builds pass the tag's version (-PappVersionName / -PappVersionCode).
         versionCode = rootProject.extra["reveraVersionCode"] as Int
         versionName = version
-        val updateRepo = (findProperty("updateRepo") as String?)?.takeIf { it.isNotBlank() } ?: "0xMask3d/Revera-AA"
+        val updateRepo = (findProperty("updateRepo") as String?)?.takeIf { it.isNotBlank() } ?: "hunter-pkg/Revera-AA"
         buildConfigField("String", "UPDATE_BASE_URL", "\"https://api.github.com/repos/$updateRepo\"")
         buildConfigField("String", "PROJECT_URL", "\"$projectUrl\"")
         buildConfigField("String", "APK_NAME", "\"$APK_NAME\"")
