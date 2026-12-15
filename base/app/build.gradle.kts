@@ -121,7 +121,7 @@ android {
         debug {
             applicationIdSuffix = ".debug"
             versionNameSuffix = "+${rootProject.extra["reveraGitCommit"]}"
-            manifestPlaceholders["appLabel"] = if (automixLab) "Revera Mix Lab" else "Revera-AA"
+            manifestPlaceholders["appLabel"] = if (automixLab) "Revera Mix Lab" else "Revera Test"
             manifestPlaceholders["cliEnabled"] = "true"
         }
         release {

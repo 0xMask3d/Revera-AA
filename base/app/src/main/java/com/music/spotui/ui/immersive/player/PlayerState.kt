@@ -122,7 +122,7 @@ internal class PlayerVolume(
     var dragging by mutableStateOf(false)
         private set
 
-    private val remote: Boolean get() = com.music.spotui.di.SongPlayer.activeDevice.value != null
+    private val remote: Boolean get() = com.music.spotui.di.SongPlayer.useRemoteVolume
 
     fun read(): Float =
         if (remote) com.music.spotui.di.SongPlayer.remoteVolume / 100f

@@ -265,6 +265,13 @@ fun SettingsScreen(navController: NavController) {
                 checked = headsetSkip,
                 onChecked = { headsetSkip = it; app.myspoti.host.android.PlaybackService.setSkipsOnEpisodes(ctx, it) },
             )
+            var carAutoPlay by remember { mutableStateOf(app.myspoti.host.android.PlaybackService.autoPlayOnCarConnect(ctx)) }
+            OptionRow(
+                label = "Auto-play on Android Auto connect",
+                detail = "Start playback immediately when Android Auto connects",
+                checked = carAutoPlay,
+                onChecked = { carAutoPlay = it; app.myspoti.host.android.PlaybackService.setAutoPlayOnCarConnect(ctx, it) },
+            )
             Section(R.string.settings_section_data)
             OptionRow(
                 label = stringResource(R.string.energy_saver_title),

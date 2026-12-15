@@ -498,6 +498,14 @@ private fun PlaybackPage(navController: NavController, open: (SettingsPage) -> U
                     detail = stringResource(R.string.settings_headset_skip_detail),
                 )
             }
+            row {
+                var carAutoPlay by remember { mutableStateOf(app.myspoti.host.android.PlaybackService.autoPlayOnCarConnect(ctx)) }
+                ImmersiveSwitchRow(
+                    "Auto-play on Android Auto connect", checked = carAutoPlay,
+                    onChecked = { carAutoPlay = it; app.myspoti.host.android.PlaybackService.setAutoPlayOnCarConnect(ctx, it) },
+                    detail = "Start playback immediately when Android Auto connects",
+                )
+            }
         }
         sourcesLink(app.myspoti.extensions.Action.AUDIO_SOURCE, open)
     }

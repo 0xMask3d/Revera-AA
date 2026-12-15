@@ -130,6 +130,8 @@ interface PlaybackControls {
     fun ignoreSystemPause(): Boolean = false
     /** Prewarm the player and network stack as soon as Android Auto connects or prepares. */
     fun prepare() {}
+    /** Trigger immediate playback when Android Auto connects (if enabled in Settings). */
+    fun onCarConnected() {}
 }
 
 /** Android Auto / media browser content. */
@@ -162,6 +164,7 @@ class PlaybackService : MediaBrowserServiceCompat() {
         super.onCreate()
         instance = this
         session = MediaSessionCompat(this, "Myspoti").apply {
+            setFlags(MediaSessionCompat.FLAG_HANDLES_QUEUE_COMMANDS)
             setCallback(callback)
             setSessionActivity(launchIntent())
             // Android Auto binds on a cold start, before the app has pushed any state: a
@@ -293,8 +296,27 @@ class PlaybackService : MediaBrowserServiceCompat() {
         }
     }
 
+    private fun isCarConnectAutoPlayBlocked(resumeItem: Boolean = false): Boolean {
+        if (autoPlayOnCarConnect(this) || current?.playing == true) return false
+        val pkg = runCatching { session.currentControllerInfo.packageName }.getOrNull()
+        if (pkg != "com.google.android.projection.gearhead") return false
+        if (resumeItem) return true
+        val now = android.os.SystemClock.elapsedRealtime()
+        if (lastCarRootBlockedAt > 0L && now - lastCarRootBlockedAt <= 6_000L) {
+            lastCarRootBlockedAt = 0L
+            return true
+        }
+        return false
+    }
+
     private val callback = object : MediaSessionCompat.Callback() {
-        override fun onPlay() = command("play") { play() }
+        override fun onPlay() {
+            if (isCarConnectAutoPlayBlocked()) {
+                AppLog.d("android auto connect play ignored: autoplay toggle is off")
+                return
+            }
+            command("play") { play() }
+        }
         override fun onPrepare() {
             AppLog.d("media session: prepare")
             command("prepare", wake = false) { prepare() }
@@ -318,7 +340,16 @@ class PlaybackService : MediaBrowserServiceCompat() {
         override fun onStop() = systemPause("stop") { pause() }
         override fun onPlayFromMediaId(mediaId: String, extras: Bundle?) {
             // The "recent" item of the resumption root (see onGetRoot): play on where the last session stopped.
-            if (mediaId == RESUME_ID) command("resume") { play() } else command("play $mediaId") { playFromMediaId(mediaId) }
+            if (mediaId == RESUME_ID) {
+                if (isCarConnectAutoPlayBlocked(resumeItem = true)) {
+                    AppLog.d("android auto resume ignored: autoplay toggle is off")
+                    return
+                }
+                command("resume") { play() }
+            } else {
+                lastCarRootBlockedAt = 0L
+                command("play $mediaId") { playFromMediaId(mediaId) }
+            }
         }
         // The car's own shuffle button (Android Auto greys it out without the action).
         override fun onSetShuffleMode(shuffleMode: Int) = command("shuffle mode $shuffleMode", wake = false) {
@@ -433,6 +464,7 @@ class PlaybackService : MediaBrowserServiceCompat() {
         session.setQueueTitle(queueTitle)
         session.setQueue(queue.map { e ->
             MediaSessionCompat.QueueItem(MediaDescriptionCompat.Builder()
+                .setMediaId("queue:${e.id}")
                 .setTitle(e.title)
                 .setSubtitle(e.artist)
                 .setIconUri(e.iconUri?.let(Uri::parse))
@@ -524,6 +556,10 @@ class PlaybackService : MediaBrowserServiceCompat() {
     private val leaveForeground = Runnable {
         inPauseGrace = false
         if (current?.makesSound == true) return@Runnable
+        if (PhoneCall.busy) {
+            handler.postDelayed(leaveForeground, PAUSE_GRACE_MS)
+            return@Runnable
+        }
         releaseLocks()
         if (foreground) {
             ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_DETACH)
@@ -731,6 +767,18 @@ class PlaybackService : MediaBrowserServiceCompat() {
         }
         // Prewarm the player as soon as Android Auto or Assistant binds, before onPlay arrives.
         command("prepare", wake = false) { prepare() }
+        if (clientPackageName == "com.google.android.projection.gearhead") {
+            val now = android.os.SystemClock.elapsedRealtime()
+            if (autoPlayOnCarConnect(this)) {
+                if (now - lastCarAutoPlayAt >= 30_000L && !PhoneCall.busy && current?.playing != true && current?.buffering != true) {
+                    lastCarAutoPlayAt = now
+                    AppLog.d("android auto connected: triggering immediate autoplay")
+                    command("car auto-play") { onCarConnected() }
+                }
+            } else if (current?.playing != true && current?.buffering != true && now - lastCarRootBlockedAt > 15_000L) {
+                lastCarRootBlockedAt = now
+            }
+        }
         // Media resumption (Android Auto on a new connection, the system's resume card): the system asks
         // for the "recent" root, whose only item is what played last. Without it a reconnected car has
         // nothing to restart (#142).
@@ -781,6 +829,7 @@ class PlaybackService : MediaBrowserServiceCompat() {
 
     /** The song played last, as the one playable item of the resumption root: a tap plays on ([RESUME_ID]). */
     private fun recentItems(): MutableList<MediaBrowserCompat.MediaItem> {
+        if (!autoPlayOnCarConnect(this)) return mutableListOf()
         val info = current?.takeIf { it.title.isNotBlank() } ?: return mutableListOf()
         val icon = info.coverUrl?.takeIf { it.startsWith("http") }
         return mutableListOf(MediaBrowserCompat.MediaItem(MediaDescriptionCompat.Builder()
@@ -836,6 +885,16 @@ class PlaybackService : MediaBrowserServiceCompat() {
         fun setSkipsOnEpisodes(context: Context, on: Boolean) =
             context.getSharedPreferences(CLOSE_PREFS, Context.MODE_PRIVATE).edit().putBoolean(SKIP_KEY, on).apply()
 
+        private const val CAR_AUTO_PLAY_KEY = "auto_play_on_car_connect"
+        @Volatile private var lastCarAutoPlayAt = 0L
+        @Volatile private var lastCarRootBlockedAt = 0L
+
+        fun autoPlayOnCarConnect(context: Context): Boolean =
+            context.getSharedPreferences(CLOSE_PREFS, Context.MODE_PRIVATE).getBoolean(CAR_AUTO_PLAY_KEY, true)
+
+        fun setAutoPlayOnCarConnect(context: Context, on: Boolean) =
+            context.getSharedPreferences(CLOSE_PREFS, Context.MODE_PRIVATE).edit().putBoolean(CAR_AUTO_PLAY_KEY, on).apply()
+
         const val ROOT_ID = "root"
         /** Root for callers that may control playback but not browse (see onGetRoot). */
         private const val EMPTY_ROOT_ID = "empty"
@@ -882,6 +941,7 @@ class PlaybackService : MediaBrowserServiceCompat() {
 
         /** True while the service runs (its notification is up): the app may be in the background. */
         val isRunning: Boolean get() = instance != null
+        val isForeground: Boolean get() = instance?.foreground == true
 
         /** What the service holds, for the screen off / on lines of the diagnostic ([ScreenWatch]). */
         internal fun statusLine(): String {
@@ -928,7 +988,7 @@ class PlaybackService : MediaBrowserServiceCompat() {
          * up is refused and pauses itself (seen with the engine played from the background).
          */
         fun ensureStarted(context: Context) {
-            if (instance != null) return
+            if (instance?.foreground == true) return
             runCatching { androidx.core.content.ContextCompat.startForegroundService(context, Intent(context, PlaybackService::class.java)) }
                 .onFailure { AppLog.d("service not started for playback: ${it.javaClass.simpleName} ${it.message?.take(80)}") }
         }
@@ -953,6 +1013,7 @@ class PlaybackService : MediaBrowserServiceCompat() {
             val now = android.os.SystemClock.elapsedRealtime()
             val shown = published
             if (shown != null && shown.sameAs(info)) {
+                if (info.makesSound && !svc.foreground) svc.ensureStarted()
                 if (!info.positionJumpedFrom(shown, now - publishedAt)) return
                 published = info; publishedAt = now
                 svc.applyPlaybackState(info)
@@ -977,7 +1038,7 @@ class PlaybackService : MediaBrowserServiceCompat() {
             queue = items
             queueTitle = title
             activeQueueId = active
-            instance?.applyQueue()
+            instance?.let { svc -> svc.handler.post { svc.applyQueue() } }
         }
 
         /** Signed out: the notification and the media session go, nothing of the account stays. */
@@ -996,7 +1057,7 @@ class PlaybackService : MediaBrowserServiceCompat() {
         }
 
         /** [remote] when a Connect device plays; [volume] 0..100. */
-        fun setPlaybackDevice(remote: Boolean, volume: Int) { instance?.setRemote(remote, volume) }
+        fun setPlaybackDevice(remote: Boolean, volume: Int) { instance?.let { svc -> svc.handler.post { svc.setRemote(remote, volume) } } }
 
         /**
          * The app fetches audio over the network that no state shows (the next song loaded ahead):

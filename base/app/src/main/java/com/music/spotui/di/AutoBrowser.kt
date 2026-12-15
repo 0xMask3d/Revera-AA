@@ -607,6 +607,13 @@ object AutoBrowser {
      * radio" opens the same playlist), played from its first song. A list that has no radio of its
      * own falls back to the radio of [fallbackSong].
      */
+    internal suspend fun loadPlaylistForCarQueue(playlistUri: String): Pair<String, List<SongsModel>>? {
+        val id = playlistUri.removePrefix("spotify:playlist:").takeIf { it.isNotBlank() && it != playlistUri } ?: return null
+        val page = runCatching { contextPage("pl:$id") }.getOrNull()?.takeIf { it.tracks.isNotEmpty() } ?: return null
+        pages[page.uri] = page
+        return page.name to page.tracks
+    }
+
     private fun startRadio(seed: String, fallbackSong: String) {
         scope.launch {
             val id = Graph.api.radioPlaylistId(seed)
