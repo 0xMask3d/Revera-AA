@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.15
+* **In App Updater Repository Update:** Updated the built in GitHub Releases updater and verification checks to `hunter-pkg/Revera-AA` so future releases prompt automatically inside the app.
+* **Upgrade Note:** Users on v1.0.14 or earlier need one manual install of v1.0.15 without uninstalling; v1.0.16 and later will prompt with **Update available** inside the app.
+
 ## 1.0.14
 - In-app updates via GitHub Releases: enabled automatic and manual update checks against `hunter-pkg/Revera-AA`. Existing `v1.0.13` users need to install `v1.0.14` manually once; future releases will prompt with **Update available** inside the app.
 - TV branding sync: replaced the upstream Orpheon Android TV banner with Revera branding (`caruno-git#51`).
