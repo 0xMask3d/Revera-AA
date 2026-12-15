@@ -187,6 +187,7 @@ object NativeAudio : app.myspoti.spotify.AccountAudio, app.myspoti.spotify.sync.
      * engine is muted by it: its songs are the mirror's, not the account's to show or follow.
      */
     @Volatile private var mirrorHolds = false
+    @Volatile private var atEndOfContext = false
     override fun mirrorHeld(on: Boolean) { mirrorHolds = on }
     override val mirrors: Boolean get() = engine?.let { mirrorHolds || it.muted } == true
 
@@ -225,6 +226,7 @@ object NativeAudio : app.myspoti.spotify.AccountAudio, app.myspoti.spotify.sync.
         skipWatch?.cancel()
         lastPlay = null
         mirrorHolds = false
+        atEndOfContext = false
         engineObservers?.cancel()
         player?.release()
         accountReset = scope.launch(start = kotlinx.coroutines.CoroutineStart.UNDISPATCHED) { stop() }
@@ -478,7 +480,7 @@ object NativeAudio : app.myspoti.spotify.AccountAudio, app.myspoti.spotify.sync.
         return true
     }
 
-    internal fun isAtEndOfContext(): Boolean = !SongPlayer.hasSongAfter() || engine?.now?.value == null
+    internal fun isAtEndOfContext(): Boolean = engine?.now?.value != null && atEndOfContext
 
     internal fun triggerSongRadioIfAtEnd(seedUri: String?, fallbackContextUri: String? = null): Boolean =
         startNativeSongRadio(seedUri, fallbackContextUri)
@@ -487,24 +489,26 @@ object NativeAudio : app.myspoti.spotify.AccountAudio, app.myspoti.spotify.sync.
         asideUntil = 0L
     }
 
-    internal fun recoverAfterNetworkReturn(trackUri: String, contextUri: String?, positionMs: Long) {
-        asideUntil = 0L
-        if (!enabled || trackUri.isBlank()) return
-        scope.launch {
-            runCatching {
-                log("network returned: rebuilding native engine for $trackUri at ${positionMs}ms")
-                stop()
-                foreground()
-                val e = ready()
-                val since = e.clockMs()
-                val ctx = contextUri?.takeIf { it.isNotBlank() } ?: trackUri
-                if (trackUri != ctx) e.play(ctx, trackUri) else e.play(ctx)
-                if (positionMs > 0L && e.awaitLoaded(trackUri, since, LOAD_WAIT_MS)) e.seekTo(positionMs)
-            }.onFailure { t ->
-                log("network recovery failed: ${t.message}")
-                SongPlayer.playColdResumeFromNative()
-            }
+    internal fun ensureAudible() {
+        if (mirrors) return
+        player?.let {
+            it.setMuted(false)
+            it.refreshAudioFocus()
         }
+    }
+
+    internal fun pauseForOffline() {
+        invalidateRecovery()
+        lastPauseAt = System.currentTimeMillis()
+        queuedSteps.set(0)
+        player?.pause()
+        scope.launch { runCatching { withTimeout(1_500L) { engine?.pause() } } }
+    }
+
+    internal suspend fun resetForNetworkReturn() {
+        asideUntil = 0L
+        invalidateRecovery()
+        runCatching { stop() }
     }
 
     private fun watchSkip(from: String?, at: Long) {
@@ -645,6 +649,9 @@ object NativeAudio : app.myspoti.spotify.AccountAudio, app.myspoti.spotify.sync.
         observerScope.launch {
             e.now.collect { n ->
                 if (engine !== e) return@collect
+                atEndOfContext = if (n != null && n.uri.startsWith("spotify:track:")) {
+                    runCatching { e.hasNoPlayingNext() }.getOrDefault(false)
+                } else false
                 if (n != null && n.uri.startsWith("spotify:") && n.durationMs > 0) {
                     val at = System.currentTimeMillis()
                     if (n.playing) {
@@ -808,7 +815,7 @@ object NativeAudio : app.myspoti.spotify.AccountAudio, app.myspoti.spotify.sync.
                 log("the dealer closed: the engine leaves the account until its next use")
                 val oldPlayer = player
                 val oldObservers = engineObservers
-                engine = null; player = null; _current.value = null
+                atEndOfContext = false; engine = null; player = null; _current.value = null
                 engineObservers = null
                 dispose(e, oldPlayer, oldObservers)
             }
@@ -823,6 +830,7 @@ object NativeAudio : app.myspoti.spotify.AccountAudio, app.myspoti.spotify.sync.
         val oldObservers = engineObservers
         engine = null
         player = null
+        atEndOfContext = false
         engineObservers = null
         _current.value = null
         dispose(stopped, oldPlayer, oldObservers)
