@@ -402,6 +402,18 @@ class NativeEngine(
     }
     suspend fun resume() { command("resume") }
     suspend fun skipNext() { command("skip_next") }
+
+    /** True when the state machine has no playing track after the current one (end of context). */
+    suspend fun hasNoPlayingNext(): Boolean = lock.withLock {
+        val p = current ?: return@withLock false
+        val sm = machine ?: return@withLock false
+        val state = sm.states.getOrNull(stateIndex)?.takeIf { it.id == p.stateId }
+            ?: sm.states.firstOrNull { it.id == p.stateId }
+            ?: return@withLock false
+        if (state.options?.repeatingTrack == true) return@withLock false
+        val resolved = nextAfter(sm, state, p.track)
+        resolved == null || resolved.first.paused
+    }
     suspend fun skipTo(uri: String, uid: String? = null) { command("skip_next", targetFields(uri, uid)) }
 
     data class QueueEntry(val uri: String, val uid: String?)
@@ -1081,6 +1093,9 @@ class NativeEngine(
         }
         flushOnFirstPlay = true
         load(nextState, nextTrack, nextState.initialPlaybackPosition ?: 0, next.paused, "trackdone", shownPosition)
+        if (next.paused && !p.wantPaused) {
+            emit(EngineEvent.ContextEnded(p.track.metadata.uri, p.track.metadata.contextUri))
+        }
     }
 
     /** Resolves and licenses the track `advance` (else `skip_next`) leads to, so a skip starts at once. */
