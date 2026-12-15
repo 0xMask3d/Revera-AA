@@ -483,8 +483,13 @@ object NativeAudio : app.myspoti.spotify.AccountAudio, app.myspoti.spotify.sync.
     internal fun triggerSongRadioIfAtEnd(seedUri: String?, fallbackContextUri: String? = null): Boolean =
         startNativeSongRadio(seedUri, fallbackContextUri)
 
+    internal fun clearAsideForRecovery() {
+        asideUntil = 0L
+    }
+
     internal fun recoverAfterNetworkReturn(trackUri: String, contextUri: String?, positionMs: Long) {
-        if (!on || trackUri.isBlank()) return
+        asideUntil = 0L
+        if (!enabled || trackUri.isBlank()) return
         scope.launch {
             runCatching {
                 log("network returned: rebuilding native engine for $trackUri at ${positionMs}ms")

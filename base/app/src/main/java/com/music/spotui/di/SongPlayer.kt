@@ -435,23 +435,36 @@ object SongPlayer {
             var wasOffline = false
             com.music.spotui.data.NetworkStatus.available.collect { online ->
                 when (online) {
-                    false -> wasOffline = true
-                    true -> if (wasOffline) {
-                        wasOffline = false
-                        if (!LocalPlayer.active.value && !YtmWebPlayback.active && (playing || isBuffering) && _nowPlaying.value.uri.isNotBlank()) {
-                            kotlinx.coroutines.delay(1_000L)
-                            if (!LocalPlayer.active.value && !YtmWebPlayback.active && (playing || isBuffering)) {
-                                AppLog.d("network recovered: rebuilding stalled playback")
-                                refreshWake.trySend(Unit)
-                                PlaybackService.ensureStarted(Graph.app)
-                                if (NativeAudio.on && _activeDevice.value == null) {
-                                    NativeAudio.recoverAfterNetworkReturn(
-                                        _nowPlaying.value.uri,
-                                        _nowPlaying.value.contextUri.ifBlank { null },
-                                        getCurrentPosition(),
-                                    )
-                                } else {
-                                    play(by = "network recovery")
+                    false -> {
+                        wasOffline = true
+                        if (_activeDevice.value == null && (playing || isBuffering)) {
+                            AppLog.d("network offline: pausing active playback")
+                            pauseSilently(send = false)
+                            if (NativeAudio.on) scope.launch { runCatching { NativeAudio.pause() } }
+                            boundState?.updatePlayingState(false)
+                            pushNotification(null, boundState?.likeState?.value ?: false)
+                        }
+                    }
+                    true -> {
+                        NativeAudio.clearAsideForRecovery()
+                        if (wasOffline) {
+                            wasOffline = false
+                            if (!LocalPlayer.active.value && !YtmWebPlayback.active && _nowPlaying.value.uri.isNotBlank() &&
+                                SystemClock.elapsedRealtime() >= wantPausedUntil) {
+                                kotlinx.coroutines.delay(1_000L)
+                                if (!LocalPlayer.active.value && !YtmWebPlayback.active && SystemClock.elapsedRealtime() >= wantPausedUntil) {
+                                    AppLog.d("network recovered: rebuilding playback")
+                                    refreshWake.trySend(Unit)
+                                    PlaybackService.ensureStarted(Graph.app)
+                                    if (NativeAudio.enabled && _activeDevice.value == null) {
+                                        NativeAudio.recoverAfterNetworkReturn(
+                                            _nowPlaying.value.uri,
+                                            _nowPlaying.value.contextUri.ifBlank { null },
+                                            getCurrentPosition(),
+                                        )
+                                    } else {
+                                        play(by = "network recovery")
+                                    }
                                 }
                             }
                         }
@@ -2809,6 +2822,10 @@ object SongPlayer {
         AppLog.d("play asked by $by")
         if (by != BY_CALL) callPause.userActed()
         userActed()
+        NativeAudio.clearAsideForRecovery()
+        if (api.player.localMute && !AccountSync.holdsSpotifyPage && !com.music.spotui.connect.RemoteAdMute.muting) {
+            runCatching { api.player.setLocalMute(false) }
+        }
         if (YtmRuntime.chosen && !YtmWebPlayback.active && !LocalPlayer.active.value && _nowPlaying.value.uri.startsWith("ytmusic:track:")) {
             val np = _nowPlaying.value
             val songs = listOfNotNull(_queue.value.current) + _queue.value.nextUp.map { it.song }

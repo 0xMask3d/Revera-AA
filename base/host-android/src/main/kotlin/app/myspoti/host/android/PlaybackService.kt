@@ -298,12 +298,11 @@ class PlaybackService : MediaBrowserServiceCompat() {
 
     private fun isCarConnectAutoPlayBlocked(resumeItem: Boolean = false): Boolean {
         if (autoPlayOnCarConnect(this) || current?.playing == true) return false
-        val pkg = runCatching { session.currentControllerInfo.packageName }.getOrNull()
-        if (pkg != "com.google.android.projection.gearhead") return false
-        if (resumeItem) return true
         val now = android.os.SystemClock.elapsedRealtime()
-        if (lastCarRootBlockedAt > 0L && now - lastCarRootBlockedAt <= 6_000L) {
-            lastCarRootBlockedAt = 0L
+        val pkg = runCatching { session.currentControllerInfo.packageName }.getOrNull()
+        if (pkg == "com.google.android.projection.gearhead") return true
+        if (resumeItem && lastCarRootBlockedAt > 0L && now - lastCarRootBlockedAt <= 30_000L) return true
+        if (lastCarRootBlockedAt > 0L && now - lastCarRootBlockedAt <= 25_000L && (pkg == null || pkg == "com.android.systemui")) {
             return true
         }
         return false
@@ -777,8 +776,12 @@ class PlaybackService : MediaBrowserServiceCompat() {
                     AppLog.d("android auto connected: triggering immediate autoplay")
                     command("car auto-play") { onCarConnected() }
                 }
-            } else if (current?.playing != true && current?.buffering != true && now - lastCarRootBlockedAt > 15_000L) {
+            } else if (current?.playing != true && current?.buffering != true) {
                 lastCarRootBlockedAt = now
+                session.setPlaybackState(PlaybackStateCompat.Builder()
+                    .setActions(ACTIONS)
+                    .setState(PlaybackStateCompat.STATE_PAUSED, current?.positionMs ?: 0L, 0f)
+                    .build())
             }
         }
         // Media resumption (Android Auto on a new connection, the system's resume card): the system asks
