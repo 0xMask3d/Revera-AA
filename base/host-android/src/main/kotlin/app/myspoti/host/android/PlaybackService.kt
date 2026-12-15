@@ -553,17 +553,19 @@ class PlaybackService : MediaBrowserServiceCompat() {
      * Leaves the foreground only after a real pause, never between two songs; the locks go with it
      * (see [show]).
      */
-    private val leaveForeground = Runnable {
-        inPauseGrace = false
-        if (current?.makesSound == true) return@Runnable
-        if (PhoneCall.busy) {
-            handler.postDelayed(leaveForeground, PAUSE_GRACE_MS)
-            return@Runnable
-        }
-        releaseLocks()
-        if (foreground) {
-            ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_DETACH)
-            foreground = false
+    private val leaveForeground: Runnable = object : Runnable {
+        override fun run() {
+            inPauseGrace = false
+            if (current?.makesSound == true) return
+            if (PhoneCall.busy) {
+                handler.postDelayed(this, PAUSE_GRACE_MS)
+                return
+            }
+            releaseLocks()
+            if (foreground) {
+                ServiceCompat.stopForeground(this@PlaybackService, ServiceCompat.STOP_FOREGROUND_DETACH)
+                foreground = false
+            }
         }
     }
 
