@@ -1,52 +1,73 @@
 <!-- REVERA-AA-START -->
 # Revera AA
 
-**[Download Latest APK](https://github.com/hunter-pkg/Revera-AA/releases/latest)**
+<p align="center">
+  <a href="https://github.com/hunter-pkg/Revera-AA/releases/latest">
+    <img src="https://img.shields.io/badge/DOWNLOAD_LATEST_APK-Free_for_Android-1DB954?style=for-the-badge&logo=android&logoColor=white" alt="Download Latest APK">
+  </a>
+</p>
 
-An independent fork of [caruno-git/Revera](https://github.com/caruno-git/Revera) focused exclusively on Android Auto usability and accessibility. Nothing is changed in the regular Android phone UI; every change targets the in car Android Auto experience.
+<p align="center">
+  <a href="https://github.com/hunter-pkg/Revera-AA/releases/latest"><img src="https://img.shields.io/github/v/release/hunter-pkg/Revera-AA?label=Latest%20Version&color=1DB954" alt="Latest Version"></a>
+  <a href="https://github.com/hunter-pkg/Revera-AA/releases"><img src="https://img.shields.io/github/downloads/hunter-pkg/Revera-AA/total?label=Total%20Downloads&color=0969DA" alt="Total Downloads"></a>
+  <img src="https://img.shields.io/badge/Ads-100%25%20Ad%20Free-1DB954" alt="100% Ad Free">
+  <a href="LICENSE"><img src="https://img.shields.io/github/license/hunter-pkg/Revera-AA" alt="GPL-3.0 License"></a>
+</p>
 
-## Download
+**Ad free music for your car and phone.** Revera AA is an upgraded fork of [caruno-git/Revera](https://github.com/caruno-git/Revera) built for smooth **Android Auto** driving, **Gemini voice control**, faster everyday playback, and major stability fixes. Works with a free Spotify account or YouTube Music, with **zero ads, zero banners, and zero unlock popups**.
 
-Get the newest signed APK from **[Latest Release](https://github.com/hunter-pkg/Revera-AA/releases/latest)** (always points to the newest release):
+<p align="center">
+  <img src="docs/screenshots/banner.jpg" alt="Revera AA Immersive and Classic Player Preview" width="100%">
+</p>
 
-* **`Revera-*-ARMv8.apk`:** Modern 64 bit Android phones (recommended).
-* **`Revera-*-ARMv7.apk`:** Older 32 bit Android phones.
-* **`Revera-*-universal.apk`:** Works on both ARMv8 and ARMv7 devices.
-* **`Revera-*-TV.apk`:** Android TV and Google TV devices.
+## How to Install (Takes 1 Minute)
 
-> **Android Auto Setup Tip:** Enable **App info > Battery usage > Allow background activity** for Revera so Android Auto can wake and keep playback active in the background.
+1. Tap the green **Download Latest APK** button above (or open **[Latest Release](https://github.com/hunter-pkg/Revera-AA/releases/latest)**).
+2. Scroll down to **Assets** and tap **`Revera-...-ARMv8.apk`** (works on almost all modern Android phones; ignore *Source code*).
+   * *Using an older 32 bit phone?* Download **`Revera-...-ARMv7.apk`** (or **`universal.apk`** if unsure).
+   * *Installing on Android TV or Google TV?* Download **`Revera-...-TV.apk`**.
+3. Open the downloaded file to install. If Android asks, tap **Settings** and allow **Install unknown apps** for your browser or file manager, then tap **Install**.
+4. Open **Revera AA**, sign in to your Spotify or YouTube Music account, and allow background battery usage when prompted so music keeps playing smoothly with the screen off.
 
-## Gemini Support on Android Auto
+> **Not seeing Revera AA on your car screen?**
+> Open your phone **Settings > Android Auto**, scroll to the bottom and tap **Version** 10 times to unlock Developer settings, tap the **three dots menu (top right) > Developer settings**, and turn on **Unknown sources**.
 
-* **How it works:** Gemini and Google Assistant voice playback and search work on Android Auto while Revera AA is already playing a song or running in the background on Android Auto.
-* **Remote Playback Control from Another Phone:** Log in with the same Spotify account on a second phone to control playback directly on Android Auto. During a drive, a passenger can change songs, browse, or launch playlists right from their own phone without connecting it to the car or touching the head unit. Unlike most other unofficial Android Auto music clients, remote control works seamlessly without extra setup.
-* **Scope:** Gemini voice control is for the active Android Auto session only and is not designed for standalone phone playback.
+> **Safe to try alongside your current apps:** Revera AA installs separately without replacing official Spotify or deleting your playlists, and automatically notifies you inside the app whenever a new update is ready.
 
-## Android Auto Improvements
+## Why Drivers & Listeners Choose Revera AA
 
-* **Gemini and Voice Search Playback:** Matches playlists, albums, artists, and tracks via Android Auto voice commands while playing in the car.
-* **Spotify Style Now Playing Controls:** Four quick buttons (**Like**, **Shuffle**, **Start Song Radio**, and **Repeat**) with circular active indicator dots under **Shuffle**, **Song Radio**, **Repeat All**, and **Repeat One**, plus automatic Song Radio highlighting during radio playback.
-* **Reliable Queue Sync:** Clears stale radio queues immediately when switching playlists so the Android Auto Queue always matches what is actually playing.
-* **Playlist Shuffle and Faster Startup:** Adds a Shuffle button inside Android Auto playlists and prewarms the player on connect to reduce startup delay.
-* **Release Tab Icons Preserved:** Keeps all Android Auto browse tab icons (`Home`, `Library`, `Podcasts`, `Downloads`) intact in minified release builds.
-* **Playlist Autoplay Radio:** Automatically continues into Spotify Song Radio at the end of a playlist or when skipping past the final track.
-* **Independent Build (`app.revera.aa`):** Uses isolated app data, a private signing key for in place fork updates, and disables upstream update checks so official updates never overwrite your install.
+### Built for Android Auto & Hands Free Driving
+* **Gemini & Voice Control in the Car:** Ask Gemini or Google Assistant to play songs, playlists, artists, or albums hands free while driving, backed by reliable background audio startup.
+* **Passenger Remote Control (No Cable Needed):** Sign in with the same Spotify account on a friend's or family member's phone so passengers can pick songs, browse, or change playlists right from their own phone without plugging into the car or touching your screen.
+* **Autoplay Toggle on Car Connect:** Choose in **Playback settings** whether music starts automatically the moment your car connects or stays paused until you press Play.
+* **Full Play Queue & Tap to Jump:** View upcoming songs for playlists and Song Radio directly on your car display and tap any track to jump straight to it, with stale queues cleared automatically.
+* **Spotify Style Car Controls:** Quick buttons for **Like**, **Shuffle**, **Start Song Radio**, and **Repeat**, complete with circular active indicator dots, live Song Radio highlighting, and smooth Song Radio continuation with no Track 1 flash.
 
-## Fork Changelog
+### Faster & More Reliable Everyday Playback
+* **Instant First Tap Play:** Launches and starts tracks quickly from a cold open on any Android phone, with snappier track skips and smooth playlist scrolling across your entire Library and Liked Songs.
+* **Tunnel & Signal Drop Recovery:** Pauses cleanly when signal drops or Airplane Mode turns on, then resumes audibly right where you left off once signal returns without hijacking playback on another family member's device.
+* **Zero Clutter & 100% Ad Free:** No audio ads, no banners, no Discord startup popups, and no first launch ad link unlock screens.
+* **Rock Solid Daily Controls:** Fixed phone volume button and slider sync, Android 17 background audio startup, automatic pause and resume around phone calls, and rapid steering wheel skip stability.
+* **Effortless In App Updates:** Automatically checks this repository for new signed releases and updates right inside the app (also works with Obtainium).
 
-### v1.0.13 (Stable)
-* Added circular active indicator dots under **Shuffle**, **Song Radio**, **Repeat All**, and **Repeat One** to match Spotify's Android Auto Now Playing UI.
-* Added live Spotify Song Radio and Artist Radio detection so the Song Radio button highlights automatically while radio is playing.
-* Clarified Android Auto Gemini voice playback support and independent Android Auto only scope.
+## Recent Updates
 
-### v1.0.12 (Stable)
-* Fixed missing Android Auto browse tab icons in release builds via `res/raw/keep.xml`.
-* Fixed Android Auto Queue showing stale radio tracks when switching playlists or songs.
-* Increased release build heap settings for reliable public signed APKs.
+### v1.0.17 (Latest)
+* Added **Autoplay on Android Auto connect** toggle in Playback settings.
+* Restored the Android Auto **Play Queue** list with tap to jump support for playlists and Song Radio.
+* Added faster cold start audio startup and a one tap background battery prompt.
+* Fixed Track 1 briefly flashing before Song Radio starts at the end of a playlist.
+* Fixed Airplane Mode and signal drop recovery to pause cleanly offline and resume audibly on reconnect without hijacking other devices on the same account.
+* Fixed volume bar and side button sync, Android 17 background audio startup, phone call pause and resume, rapid skip loops, Library and Liked Songs scrolling past page 1, and buffering timer accuracy.
 
-### v1.0.11 (Stable)
-* First standalone public stable fork build (`app.revera.aa`) with isolated data and upstream update polling disabled.
-* Added Android Auto Now Playing **Start Song Radio** and **Repeat** buttons, Gemini and voice playlist search, playlist shuffle, startup prewarm, and playlist autoplay radio continuation.
+### v1.0.16
+* Updated app name to **Revera-AA** with a dedicated Android Auto launcher icon badge.
+
+### v1.0.15 & v1.0.14
+* Added automatic built in GitHub Releases updates inside the app, synced Android TV banner branding, and documented Passenger Remote Control.
+
+### v1.0.11 to v1.0.13
+* Launched standalone `app.revera.aa` fork with Gemini voice search on Android Auto, circular active dots under Shuffle, Song Radio, and Repeat, live Song Radio detection, playlist shuffle, preserved car browse icons, and playlist autoplay radio.
 <!-- REVERA-AA-END -->
 
 <details>
