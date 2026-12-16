@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.0.17
+
+- **Android Auto Auto-Play Toggle**: Choose in Playback settings whether music starts automatically on Android Auto connect.
+- **Android Auto Play Queue**: Restored the Play Queue list and tap-to-jump support for playlists and Song Radio.
+- **Faster Cold-Start Playback**: Prewarms native audio as soon as the session is ready for quicker first-tap playback.
+- **Background Battery Prompt**: Added a one-tap battery optimization prompt to keep background playback reliable.
+- **Song Radio Transitions**: Fixed Track 1 briefly flashing before Song Radio starts at the end of a playlist.
+- **Network & Airplane Mode Recovery**: Pauses cleanly offline and resumes audibly on reconnect without hijacking other devices on the same account.
+- **Audio, Volume & Stability**: Fixed local volume bar/key sync, Android 17 background audio startup, phone call pause/resume, rapid skip loops, Library/Liked Songs scrolling past page 1, and buffering timer accuracy.
+
 ## 1.0.16
 
 * Updated app display name to **Revera-AA** to distinguish it clearly from official Revera.
