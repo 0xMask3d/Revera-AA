@@ -137,6 +137,30 @@ object NativeAudio : app.myspoti.spotify.AccountAudio, app.myspoti.spotify.sync.
     }
 
     /** Until when the engine is left aside after it could not play: the page plays meanwhile. */
+    @Volatile private var recentOwnDeviceIds: Set<String> = emptySet()
+
+    internal fun isOwnStaleDevice(id: String?): Boolean {
+        if (id.isNullOrBlank()) return false
+        if (id == engine?.deviceId || id in staleDeviceIds || id in recentOwnDeviceIds) return true
+        val saved = runCatching { Graph.app.getSharedPreferences(PREFS, 0).getString(KEY_LAST_DEVICE, null) }.getOrNull()
+        return id == saved
+    }
+
+    private fun hasStaleDevice(): Boolean {
+        if (staleDeviceIds.isNotEmpty()) return true
+        val saved = runCatching { Graph.app.getSharedPreferences(PREFS, 0).getString(KEY_LAST_DEVICE, null) }.getOrNull()
+        return !saved.isNullOrBlank() && saved != engine?.deviceId
+    }
+
+    internal suspend fun deregisterStaleNow() {
+        repeat(3) {
+            if (!hasStaleDevice()) return
+            runCatching { deregisterPreviousDevice() }
+            if (!hasStaleDevice()) return
+            kotlinx.coroutines.delay(700L)
+        }
+    }
+
     @Volatile private var asideUntil = 0L
 
     override val on: Boolean get() = enabled && System.currentTimeMillis() >= asideUntil
@@ -692,6 +716,7 @@ object NativeAudio : app.myspoti.spotify.AccountAudio, app.myspoti.spotify.sync.
                 if (engine !== e) return@collect
                 val description = if (ev === EngineEvent.Disconnected) "Disconnected" else ev.toString()
                 lastEvent = description.take(120)
+                if (e.deviceId.isNotBlank()) recentOwnDeviceIds = recentOwnDeviceIds + e.deviceId
                 log("event $description")
                 if (ev is EngineEvent.Failure || ev is EngineEvent.Unauthorized) log("attention: $ev")
                 // The player itself failed (the licence refused, the file unreadable): the page takes over.

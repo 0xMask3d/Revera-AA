@@ -753,6 +753,12 @@ class SpotifyPlayer(private val bridge: Bridge, private val scope: CoroutineScop
      */
     val playsElsewhere: StateFlow<Boolean> = _playsElsewhere
 
+    fun clearStaleRemoteActive() {
+        lastMedia = null
+        _playsElsewhere.value = false
+        remoteControl = false
+    }
+
     /** Loads the song after the current one in advance (see "player.preloadNext"); on by default. */
     @Volatile var preloadNext = true
     /** "current|next" already preloaded. */
