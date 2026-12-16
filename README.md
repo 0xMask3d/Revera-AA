@@ -2,8 +2,8 @@
 # Revera AA
 
 <p align="center">
-  <a href="https://github.com/hunter-pkg/Revera-AA/releases/latest">
-    <img src="https://img.shields.io/badge/DOWNLOAD_LATEST_APK-Free_for_Android-1DB954?style=for-the-badge&logo=android&logoColor=white" alt="Download Latest APK">
+  <a href="https://github.com/hunter-pkg/Revera-AA/releases/latest/download/Revera-ARMv8.apk">
+    <img src="https://img.shields.io/badge/DOWNLOAD_LATEST_APK-Android_Phone_(ARMv8)-1DB954?style=for-the-badge&logo=android&logoColor=white" alt="Download Latest APK">
   </a>
 </p>
 
@@ -22,12 +22,10 @@
 
 ## How to Install (Takes 1 Minute)
 
-1. Tap the green **Download Latest APK** button above (or open **[Latest Release](https://github.com/hunter-pkg/Revera-AA/releases/latest)**).
-2. Scroll down to **Assets** and tap **`Revera-...-ARMv8.apk`** (works on almost all modern Android phones; ignore *Source code*).
-   * *Using an older 32 bit phone?* Download **`Revera-...-ARMv7.apk`** (or **`universal.apk`** if unsure).
-   * *Installing on Android TV or Google TV?* Download **`Revera-...-TV.apk`**.
-3. Open the downloaded file to install. If Android asks, tap **Settings** and allow **Install unknown apps** for your browser or file manager, then tap **Install**.
-4. Open **Revera AA**, sign in to your Spotify or YouTube Music account, and allow background battery usage when prompted so music keeps playing smoothly with the screen off.
+1. **Tap the green Download Latest APK button above** to download the newest Android APK directly.
+   * Need another device build? Direct links (always updated to the latest release): **[Universal APK](https://github.com/hunter-pkg/Revera-AA/releases/latest/download/Revera-universal.apk)** | **[Older 32 bit Phone (ARMv7)](https://github.com/hunter-pkg/Revera-AA/releases/latest/download/Revera-ARMv7.apk)** | **[Android TV / Google TV](https://github.com/hunter-pkg/Revera-AA/releases/latest/download/Revera-TV.apk)** | **[All Release Files](https://github.com/hunter-pkg/Revera-AA/releases/latest)**.
+2. Open the downloaded file to install. If Android asks, tap **Settings** and allow **Install unknown apps** for your browser or file manager, then tap **Install**.
+3. Open **Revera AA**, sign in to your Spotify or YouTube Music account, and allow background battery usage when prompted so music keeps playing smoothly with the screen off.
 
 > **Not seeing Revera AA on your car screen?**
 > Open your phone **Settings > Android Auto**, scroll to the bottom and tap **Version** 10 times to unlock Developer settings, tap the **three dots menu (top right) > Developer settings**, and turn on **Unknown sources**.
@@ -50,24 +48,10 @@
 * **Rock Solid Daily Controls:** Fixed phone volume button and slider sync, Android 17 background audio startup, automatic pause and resume around phone calls, and rapid steering wheel skip stability.
 * **Effortless In App Updates:** Automatically checks this repository for new signed releases and updates right inside the app (also works with Obtainium).
 
-## Recent Updates
+## What's New & Full Changelog
 
-### v1.0.17 (Latest)
-* Added **Autoplay on Android Auto connect** toggle in Playback settings.
-* Restored the Android Auto **Play Queue** list with tap to jump support for playlists and Song Radio.
-* Added faster cold start audio startup and a one tap background battery prompt.
-* Fixed Track 1 briefly flashing before Song Radio starts at the end of a playlist.
-* Fixed Airplane Mode and signal drop recovery to pause cleanly offline and resume audibly on reconnect without hijacking other devices on the same account.
-* Fixed volume bar and side button sync, Android 17 background audio startup, phone call pause and resume, rapid skip loops, Library and Liked Songs scrolling past page 1, and buffering timer accuracy.
-
-### v1.0.16
-* Updated app name to **Revera-AA** with a dedicated Android Auto launcher icon badge.
-
-### v1.0.15 & v1.0.14
-* Added automatic built in GitHub Releases updates inside the app, synced Android TV banner branding, and documented Passenger Remote Control.
-
-### v1.0.11 to v1.0.13
-* Launched standalone `app.revera.aa` fork with Gemini voice search on Android Auto, circular active dots under Shuffle, Song Radio, and Repeat, live Song Radio detection, playlist shuffle, preserved car browse icons, and playlist autoplay radio.
+* **[View Latest Release Notes](https://github.com/hunter-pkg/Revera-AA/releases/latest)** (always points to the newest release automatically)
+* **[Read Full Version History (`CHANGELOG.md`)](CHANGELOG.md)**
 <!-- REVERA-AA-END -->
 
 <details>

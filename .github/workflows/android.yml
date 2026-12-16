@@ -142,6 +142,16 @@ jobs:
             -PappVersionCode="$VERSION_CODE" \
             -PupdateRepo="$GITHUB_REPOSITORY"
 
+      - name: Add direct download APK aliases
+        run: |
+          VERSION="${GITHUB_REF_NAME#v}"
+          if [[ "$VERSION" != *-* ]]; then
+            for suffix in ARMv8 ARMv7 universal TV; do
+              src="app/build/release-apks/Revera-${VERSION}-${suffix}.apk"
+              [ -f "$src" ] && cp "$src" "app/build/release-apks/Revera-${suffix}.apk"
+            done
+          fi
+
       - name: Verify release APKs
         run: |
           for apk in app/build/release-apks/*.apk; do
