@@ -210,6 +210,12 @@ class PlaybackService : MediaBrowserServiceCompat() {
             androidx.core.content.IntentCompat.getParcelableExtra(intent, Intent.EXTRA_KEY_EVENT, android.view.KeyEvent::class.java)
                 ?.keyCode == android.view.KeyEvent.KEYCODE_MEDIA_STOP
 
+    override fun onUnbind(intent: Intent?): Boolean {
+        carSessionActive = false
+        lastCarAutoPlayAt = 0L
+        return super.onUnbind(intent)
+    }
+
     override fun onDestroy() {
         instance = null
         releaseLocks()
@@ -300,13 +306,9 @@ class PlaybackService : MediaBrowserServiceCompat() {
         if (autoPlayOnCarConnect(this) || current?.playing == true) return false
         if (resumeItem) return true
         val now = android.os.SystemClock.elapsedRealtime()
-        val pkg = runCatching { session.currentControllerInfo.packageName }.getOrNull()
-        val fromCar = pkg == "com.google.android.projection.gearhead" || pkg == null || pkg == "com.android.systemui"
-        if (!fromCar) return false
-        if (lastCarPlayBlockedAt > 0L && now - lastCarPlayBlockedAt <= 1_500L) return true
-        if (lastCarRootBlockedAt > 0L && now - lastCarRootBlockedAt <= 8_000L) {
-            lastCarRootBlockedAt = 0L
-            lastCarPlayBlockedAt = now
+        if (carAutoPlayBlockUntil > 0L && now <= carAutoPlayBlockUntil) {
+            val pkg = runCatching { session.currentControllerInfo.packageName }.getOrNull()
+            AppLog.d("android auto connect play blocked (pkg=$pkg, rem=${carAutoPlayBlockUntil - now}ms)")
             return true
         }
         return false
@@ -350,7 +352,7 @@ class PlaybackService : MediaBrowserServiceCompat() {
                 }
                 command("resume") { play() }
             } else {
-                lastCarRootBlockedAt = 0L
+                carAutoPlayBlockUntil = 0L
                 command("play $mediaId") { playFromMediaId(mediaId) }
             }
         }
@@ -774,17 +776,20 @@ class PlaybackService : MediaBrowserServiceCompat() {
         command("prepare", wake = false) { prepare() }
         if (clientPackageName == "com.google.android.projection.gearhead") {
             val now = android.os.SystemClock.elapsedRealtime()
-            val isNewConnect = now - lastCarConnectSeenAt > 12_000L
+            val freshConnect = !carSessionActive || now - lastCarConnectSeenAt > 4_000L
+            carSessionActive = true
             lastCarConnectSeenAt = now
             if (autoPlayOnCarConnect(this)) {
-                if (now - lastCarAutoPlayAt >= 30_000L && !PhoneCall.busy && current?.playing != true && current?.buffering != true) {
+                carAutoPlayBlockUntil = 0L
+                if (freshConnect && now - lastCarAutoPlayAt >= 4_000L && !PhoneCall.busy && current?.playing != true && current?.buffering != true) {
                     lastCarAutoPlayAt = now
                     AppLog.d("android auto connected: triggering immediate autoplay")
-                    command("car auto-play") { onCarConnected() }
+                    if (controls != null) command("car auto-play") { onCarConnected() }
+                    else pendingCarAutoPlay = true
                 }
-            } else if (isNewConnect && current?.playing != true && current?.buffering != true) {
-                lastCarRootBlockedAt = now
-                lastCarPlayBlockedAt = 0L
+            } else if (freshConnect && current?.playing != true && current?.buffering != true) {
+                carAutoPlayBlockUntil = now + 6_000L
+                AppLog.d("android auto connected: autoplay off, blocking auto play for 6s")
                 session.setPlaybackState(PlaybackStateCompat.Builder()
                     .setActions(ACTIONS)
                     .setState(PlaybackStateCompat.STATE_PAUSED, current?.positionMs ?: 0L, 0f)
@@ -899,15 +904,28 @@ class PlaybackService : MediaBrowserServiceCompat() {
 
         private const val CAR_AUTO_PLAY_KEY = "auto_play_on_car_connect"
         @Volatile private var lastCarAutoPlayAt = 0L
-        @Volatile private var lastCarRootBlockedAt = 0L
         @Volatile private var lastCarConnectSeenAt = 0L
-        @Volatile private var lastCarPlayBlockedAt = 0L
+        @Volatile private var carAutoPlayBlockUntil = 0L
+        @Volatile private var carSessionActive = false
+        @Volatile private var pendingCarAutoPlay = false
 
         fun autoPlayOnCarConnect(context: Context): Boolean =
             context.getSharedPreferences(CLOSE_PREFS, Context.MODE_PRIVATE).getBoolean(CAR_AUTO_PLAY_KEY, true)
 
-        fun setAutoPlayOnCarConnect(context: Context, on: Boolean) =
+        fun setAutoPlayOnCarConnect(context: Context, on: Boolean) {
             context.getSharedPreferences(CLOSE_PREFS, Context.MODE_PRIVATE).edit().putBoolean(CAR_AUTO_PLAY_KEY, on).apply()
+            carSessionActive = false
+            lastCarAutoPlayAt = 0L
+            lastCarConnectSeenAt = 0L
+            carAutoPlayBlockUntil = 0L
+            pendingCarAutoPlay = false
+        }
+
+        fun consumePendingCarAutoPlay(): Boolean {
+            if (!pendingCarAutoPlay) return false
+            pendingCarAutoPlay = false
+            return true
+        }
 
         const val ROOT_ID = "root"
         /** Root for callers that may control playback but not browse (see onGetRoot). */

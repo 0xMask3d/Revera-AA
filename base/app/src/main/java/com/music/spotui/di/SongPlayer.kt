@@ -352,15 +352,15 @@ object SongPlayer {
             if (NativeAudio.on && _activeDevice.value == null && !YtmRuntime.chosen) {
                 runCatching { kotlinx.coroutines.withTimeoutOrNull(6_000L) { NativeAudio.ready() } }
             }
+            if (!PlaybackService.autoPlayOnCarConnect(Graph.app)) return@launch
             if (app.myspoti.host.android.PhoneCall.busy || isPlaying() || isBuffering || routing) return@launch
-            if (SystemClock.elapsedRealtime() < wantPausedUntil) return@launch
             PlaybackService.ensureStarted(Graph.app)
             kotlinx.coroutines.withTimeoutOrNull(1_500L) {
                 while (!PlaybackService.isForeground) kotlinx.coroutines.delay(40)
             }
             main.post {
+                if (!PlaybackService.autoPlayOnCarConnect(Graph.app)) return@post
                 if (app.myspoti.host.android.PhoneCall.busy || isPlaying() || isBuffering || routing) return@post
-                if (SystemClock.elapsedRealtime() < wantPausedUntil) return@post
                 play(by = "android auto connect")
             }
         }
@@ -392,6 +392,7 @@ object SongPlayer {
         } }
         AccountSync.attach()
         NativeAudio.attach()
+        if (PlaybackService.consumePendingCarAutoPlay()) onCarConnected()
         // Another device plays (the phone as a remote): the state is read again every few seconds
         // so the notification, the mini player and the slider keep up. Reported: the notification
         // stopped refreshing in the background — this loop waited for _activeDevice, which only a
@@ -446,65 +447,49 @@ object SongPlayer {
                 when (online) {
                     false -> {
                         wasOffline = true
-                        if (_activeDevice.value == null && !LocalPlayer.active.value && !YtmWebPlayback.active && (playing || isBuffering)) {
-                            val snapUri = _nowPlaying.value.uri
-                            val snapCtx = _nowPlaying.value.contextUri.ifBlank { null }
-                            val snapPos = getCurrentPosition()
-                            AppLog.d("network offline: pausing playback at ${snapPos}ms")
-                            offlineResumeUri = snapUri
-                            offlineResumeCtx = snapCtx
-                            offlineResumePosMs = snapPos
-                            pausedByOffline = true
+                        if (!useRemoteVolume && !LocalPlayer.active.value && !YtmWebPlayback.active &&
+                            (playing || isBuffering || NativeAudio.holdsPlayback)) {
+                            onOfflineAudioDropped(_nowPlaying.value.uri, _nowPlaying.value.contextUri.ifBlank { null }, getCurrentPosition())
                             if (NativeAudio.on) NativeAudio.pauseForOffline()
-                            main.post {
-                                invalidateHandoff()
-                                positionMs = snapPos
-                                positionAt = SystemClock.elapsedRealtime()
-                                playing = false
-                                bufferingState.value = false
-                                boundState?.updatePlayingState(false)
-                                pushNotification(null, boundState?.likeState?.value ?: false)
-                            }
                         }
                     }
                     true -> {
-                        pausedByOffline = false
-        NativeAudio.clearAsideForRecovery()
-        NativeAudio.ensureAudible()
-                        if (wasOffline) {
-                            wasOffline = false
-                            if (pausedByOffline && !LocalPlayer.active.value && !YtmWebPlayback.active &&
-                                _activeDevice.value == null && !app.myspoti.host.android.PhoneCall.busy) {
-                                val uri = offlineResumeUri
-                                val ctx = offlineResumeCtx
-                                val pos = offlineResumePosMs
-                                pausedByOffline = false
-                                if (uri.isNotBlank()) {
-                                    kotlinx.coroutines.delay(1_200L)
-                                    if (!pausedByOffline && !isPlaying() && !LocalPlayer.active.value && !YtmWebPlayback.active &&
-                                        _activeDevice.value == null && !app.myspoti.host.android.PhoneCall.busy &&
-                                        SystemClock.elapsedRealtime() >= wantPausedUntil) {
-                                        AppLog.d("network recovered: rebuilding playback for $uri at ${pos}ms")
-                                        refreshWake.trySend(Unit)
-                                        PlaybackService.ensureStarted(Graph.app)
-                                        kotlinx.coroutines.withTimeoutOrNull(1_500L) {
-                                            while (!PlaybackService.isForeground) kotlinx.coroutines.delay(40)
-                                        }
-                                        if (NativeAudio.enabled) NativeAudio.resetForNetworkReturn()
-                                        if (api.player.localMute && !AccountSync.holdsSpotifyPage && !com.music.spotui.connect.RemoteAdMute.muting) {
-                                            runCatching { api.player.setLocalMute(false) }
-                                        }
-                                        main.post {
-                                            if (!pausedByOffline && !isPlaying() && !app.myspoti.host.android.PhoneCall.busy &&
-                                                SystemClock.elapsedRealtime() >= wantPausedUntil) {
-                                                playSong(
-                                                    uri,
-                                                    contextUri = ctx,
-                                                    positionMs = pos.takeIf { it > 0L },
-                                                    askExtensions = false,
-                                                    skipNetworkWait = true,
-                                                )
-                                            }
+                        NativeAudio.clearAsideForRecovery()
+                        val shouldRecover = pausedByOffline || wasOffline
+                        wasOffline = false
+                        if (shouldRecover && pausedByOffline && !LocalPlayer.active.value && !YtmWebPlayback.active &&
+                            !useRemoteVolume && !app.myspoti.host.android.PhoneCall.busy) {
+                            val uri = offlineResumeUri
+                            val ctx = offlineResumeCtx
+                            val pos = offlineResumePosMs
+                            pausedByOffline = false
+                            if (uri.isNotBlank()) {
+                                kotlinx.coroutines.delay(1_500L)
+                                kotlinx.coroutines.withTimeoutOrNull(4_000L) { com.music.spotui.data.NetworkStatus.awaitOnline() }
+                                if (!pausedByOffline && !isPlaying() && !LocalPlayer.active.value && !YtmWebPlayback.active &&
+                                    !useRemoteVolume && !app.myspoti.host.android.PhoneCall.busy &&
+                                    SystemClock.elapsedRealtime() >= wantPausedUntil) {
+                                    AppLog.d("network recovered: preparing native audio for $uri at ${pos}ms")
+                                    refreshWake.trySend(Unit)
+                                    PlaybackService.ensureStarted(Graph.app)
+                                    kotlinx.coroutines.withTimeoutOrNull(1_500L) {
+                                        while (!PlaybackService.isForeground) kotlinx.coroutines.delay(40)
+                                    }
+                                    if (NativeAudio.enabled) NativeAudio.prepareAfterNetworkReturn()
+                                    NativeAudio.ensureAudible()
+                                    if (api.player.localMute && !AccountSync.holdsSpotifyPage && !com.music.spotui.connect.RemoteAdMute.muting) {
+                                        runCatching { api.player.setLocalMute(false) }
+                                    }
+                                    main.post {
+                                        if (!pausedByOffline && !isPlaying() && !app.myspoti.host.android.PhoneCall.busy &&
+                                            SystemClock.elapsedRealtime() >= wantPausedUntil) {
+                                            playSong(
+                                                uri,
+                                                contextUri = ctx,
+                                                positionMs = pos.takeIf { it > 0L },
+                                                askExtensions = false,
+                                                skipNetworkWait = true,
+                                            )
                                         }
                                     }
                                 }
@@ -2252,6 +2237,28 @@ object SongPlayer {
             }
         }
         return false
+    }
+
+    internal fun onOfflineAudioDropped(uri: String?, contextUri: String?, posMs: Long) {
+        val snapUri = uri?.takeIf { it.isNotBlank() } ?: _nowPlaying.value.uri
+        val snapCtx = contextUri?.takeIf { it.isNotBlank() } ?: _nowPlaying.value.contextUri.ifBlank { null }
+        val snapPos = posMs.coerceAtLeast(0L)
+        if (snapUri.isNotBlank()) {
+            offlineResumeUri = snapUri
+            offlineResumeCtx = snapCtx
+            offlineResumePosMs = snapPos
+        }
+        pausedByOffline = true
+        MyspotiRuntime.spotify.player.markOfflinePaused(snapPos)
+        main.post {
+            invalidateHandoff()
+            positionMs = snapPos
+            positionAt = SystemClock.elapsedRealtime()
+            playing = false
+            bufferingState.value = false
+            boundState?.updatePlayingState(false)
+            pushNotification(null, boundState?.likeState?.value ?: false)
+        }
     }
 
     internal fun playColdResumeFromNative() {

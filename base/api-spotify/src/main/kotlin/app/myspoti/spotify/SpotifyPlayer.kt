@@ -78,6 +78,14 @@ class SpotifyPlayer(private val bridge: Bridge, private val scope: CoroutineScop
         _state.value = s
         publish()
     }
+
+    /** Freezes stale playing state when the network drops and kills the native audio player. */
+    fun markOfflinePaused(positionMs: Long) {
+        val cur = _state.value ?: return
+        if (!cur.isPaused) {
+            setPageState(cur.copy(isPaused = true, isBuffering = false, positionMs = positionMs, timestampMs = clock()))
+        }
+    }
     private val _queue = MutableStateFlow<Queue?>(null)
     override val queue: StateFlow<Queue?> = _queue
 
