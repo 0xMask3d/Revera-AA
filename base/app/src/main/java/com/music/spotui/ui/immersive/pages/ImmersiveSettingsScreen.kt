@@ -1,5 +1,7 @@
 package com.music.spotui.ui.immersive.pages
 
+import androidx.compose.foundation.layout.Column
+
 import com.music.spotui.ui.immersive.sheets.ImmersiveAlertDialog
 import com.music.spotui.data.preferences.TransitionPref.Mode as TransitionMode
 import androidx.activity.compose.BackHandler
@@ -1429,6 +1431,35 @@ private fun AppPage(navController: NavController, back: () -> Unit) {
                         else android.widget.Toast.makeText(ctx, ctx.getString(R.string.diagnostic_export_failed), android.widget.Toast.LENGTH_SHORT).show()
                     },
                 )
+            }
+            row {
+                val ghCtx = androidx.compose.ui.platform.LocalContext.current
+                Column(
+                    modifier = androidx.compose.ui.Modifier
+                        .fillMaxWidth()
+                        .clickable {
+                            runCatching {
+                                ghCtx.startActivity(
+                                    android.content.Intent(
+                                        android.content.Intent.ACTION_VIEW,
+                                        android.net.Uri.parse("https://github.com/hunter-pkg/Revera-AA"),
+                                    ).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+                                )
+                            }
+                        }
+                        .padding(horizontal = 16.dp, vertical = 14.dp),
+                ) {
+                    Text(
+                        text = "GitHub (Revera AA)",
+                        style = com.music.spotui.ui.immersive.Immersive.Body,
+                        color = com.music.spotui.ui.immersive.Immersive.Text,
+                    )
+                    Text(
+                        text = "hunter-pkg/Revera-AA",
+                        style = com.music.spotui.ui.immersive.Immersive.Caption,
+                        color = com.music.spotui.ui.immersive.Immersive.TextSecondary,
+                    )
+                }
             }
         }
     }

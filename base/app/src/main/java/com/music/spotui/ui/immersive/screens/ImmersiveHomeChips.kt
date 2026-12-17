@@ -5,6 +5,8 @@
  */
 package com.music.spotui.ui.immersive.screens
 
+import androidx.compose.ui.graphics.Color
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -31,7 +33,7 @@ import androidx.compose.ui.unit.dp
 import com.music.spotui.ui.immersive.Immersive
 
 /** Rounded, but well short of a capsule: the corner reads as a cut, not a curve. */
-private val ChipShape = RoundedCornerShape(12.dp)
+private val ChipShape = RoundedCornerShape(20.dp)
 
 /**
  * Filter pills rather than a tab row: squarish rounded rectangles, the selected one inverted.
@@ -67,19 +69,19 @@ internal fun ImmersiveChip(
     Box(
         modifier = Modifier
             .clip(shape)
-            .background(if (selected) Immersive.Text else Immersive.Raised)
+            .background(if (selected) Color(0xFF8B5CF6) else Immersive.Raised)
             // Only a pill that is not already selected has anything to report: re-tapping the
             // current one changes nothing, so buzzing for it would be feedback for a no-op.
             .clickable(role = Role.Button) {
                 if (!selected) haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                 onClick()
             }
-            .padding(horizontal = 12.dp, vertical = 6.dp),
+            .padding(horizontal = 14.dp, vertical = 7.dp),
     ) {
         Text(
             text = label,
             style = Immersive.Subhead.copy(
-                color = if (selected) Immersive.Page else Immersive.Text,
+                color = if (selected) Color.White else Immersive.Text,
                 fontWeight = androidx.compose.ui.text.font.FontWeight.Medium,
             ),
             maxLines = 1,

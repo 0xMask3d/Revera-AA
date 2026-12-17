@@ -5,6 +5,15 @@
  */
 package com.music.spotui.ui.immersive.screens
 
+import androidx.compose.foundation.border
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material.icons.rounded.Settings
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+
 import com.music.spotui.ui.immersive.shell.immersiveHazeSource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -168,14 +177,77 @@ fun ImmersiveHomeScreen(navController: NavController) {
             .collect { (last, count) -> if (last != null && count > 0 && last >= count - 3) homeViewModel.loadMore() }
     }
     Box(Modifier.fillMaxSize().background(Immersive.PageFill)) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(300.dp)
+                .background(
+                    Brush.radialGradient(
+                        colors = listOf(Color(0xFF7C3AED).copy(alpha = 0.42f), Color.Transparent),
+                        center = Offset(120f, 80f),
+                        radius = 760f,
+                    )
+                )
+        )
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(300.dp)
+                .background(
+                    Brush.radialGradient(
+                        colors = listOf(Color(0xFF10B981).copy(alpha = 0.28f), Color.Transparent),
+                        center = Offset(960f, 160f),
+                        radius = 720f,
+                    )
+                )
+        )
         androidx.compose.material3.pulltorefresh.PullToRefreshBox(isRefreshing = refreshing, onRefresh = homeViewModel::refresh) {
         LazyColumn(
             state = listState,
-            // The greeting is the floating header's own title, so the feed starts right under it
-            // (it used to be a large title under an empty bar row: the gap at the top of Home).
-            contentPadding = PaddingValues(top = immersiveHeaderContentPadding(), bottom = Immersive.BottomChrome),
+            contentPadding = PaddingValues(top = immersiveHeaderContentPadding() + 4.dp, bottom = Immersive.BottomChrome),
             modifier = Modifier.fillMaxSize().immersiveHazeSource().immersiveChromeScroll(),
         ) {
+            item(key = "home:subtitle-and-search") {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = Immersive.Gutter)
+                        .padding(bottom = 8.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    Text(
+                        text = "Let's play something good",
+                        style = Immersive.Subhead,
+                        color = Color.White.copy(alpha = 0.68f),
+                    )
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(46.dp)
+                            .clip(RoundedCornerShape(23.dp))
+                            .background(Color.White.copy(alpha = 0.08f))
+                            .border(1.dp, Color.White.copy(alpha = 0.14f), RoundedCornerShape(23.dp))
+                            .immersiveClickable { navController.navigate(Routes.Search.route) }
+                            .padding(horizontal = 16.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        androidx.compose.material3.Icon(
+                            imageVector = Icons.Rounded.Search,
+                            contentDescription = null,
+                            tint = Color.White.copy(alpha = 0.72f),
+                            modifier = Modifier.size(20.dp),
+                        )
+                        Text(
+                            text = "Search songs, artists and more...",
+                            style = Immersive.Body,
+                            color = Color.White.copy(alpha = 0.62f),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                }
+            }
             item(key = "home:facets") {
                 if (feed?.provider == "ytmusic") ImmersiveYtmFacets(feed.facets, facet, homeViewModel::selectFacet)
                 else ImmersiveHomeFacets(
@@ -252,6 +324,11 @@ fun ImmersiveHomeScreen(navController: NavController) {
             )
             val size = LocalBarControlSize.current
             WhatsNewBell(size) { navController.navigate(Routes.WhatsNew.route) }
+            com.music.spotui.ui.immersive.shell.ImmersiveBarAction(
+                Icons.Rounded.Settings,
+                contentDescription = stringResource(R.string.settings_title),
+                onClick = { navController.navigate(Routes.Settings.route) },
+            )
             // The tap area is the header's full height and reaches past the disc toward the
             // title, so the small disc of the minimized bar is still easy to hit.
             Box(

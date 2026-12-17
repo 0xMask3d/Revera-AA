@@ -10,6 +10,8 @@
  */
 package com.music.spotui.ui.immersive.player
 
+import androidx.compose.foundation.border
+
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -116,12 +118,12 @@ fun ImmersiveMiniPlayer(modifier: Modifier = Modifier) {
     val slideOutPx = with(LocalDensity.current) { 120.dp.toPx() }
     val miniPalette = com.music.spotui.ui.look.rememberArtworkColors(cover.takeIf { it.isNotBlank() })
     val primaryGlow by animateColorAsState(
-        targetValue = (miniPalette.colors.firstOrNull() ?: Color.Transparent).copy(alpha = if (cover.isNotBlank()) 0.34f else 0f),
+        targetValue = Color(0xFF8B5CF6).copy(alpha = if (cover.isNotBlank()) 0.30f else 0f),
         animationSpec = tween(700),
         label = "miniPrimaryGlow",
     )
     val secondaryGlow by animateColorAsState(
-        targetValue = (miniPalette.colors.getOrNull(1) ?: miniPalette.colors.firstOrNull() ?: Color.Transparent).copy(alpha = if (cover.isNotBlank()) 0.20f else 0f),
+        targetValue = (miniPalette.colors.firstOrNull() ?: Color(0xFF14B8A6)).copy(alpha = if (cover.isNotBlank()) 0.28f else 0f),
         animationSpec = tween(700),
         label = "miniSecondaryGlow",
     )
@@ -140,6 +142,11 @@ fun ImmersiveMiniPlayer(modifier: Modifier = Modifier) {
             .immersiveGlassSurface(shape, interactionSource = capsuleSource)
             .clip(shape)
             .background(Brush.horizontalGradient(listOf(primaryGlow, secondaryGlow)))
+            .border(
+                1.dp,
+                Brush.horizontalGradient(listOf(Color(0xFF8B5CF6).copy(alpha = 0.45f), Color(0xFF14B8A6).copy(alpha = 0.45f))),
+                shape,
+            )
             .clickable(interactionSource = capsuleSource, indication = null) { PlayerSheet.show() }
             .padding(horizontal = 12.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,

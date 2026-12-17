@@ -33,4 +33,13 @@
         <!-- Light status bar icons (white icons on dark background) -->
         <item name="android:windowLightStatusBar">false</item>
     </style>
+
+    <style name="Theme.Revera.Car" parent="Theme.Revera">
+        <item name="colorPrimary">#8B5CF6</item>
+        <item name="colorAccent">#8B5CF6</item>
+        <item name="colorOnPrimary">#FFFFFF</item>
+        <item name="colorPrimaryContainer">#3B227A</item>
+        <item name="colorOnPrimaryContainer">#EDE7FF</item>
+        <item name="colorSecondary">#14B8A6</item>
+    </style>
 </resources>
