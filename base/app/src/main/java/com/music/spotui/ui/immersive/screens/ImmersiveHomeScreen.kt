@@ -227,7 +227,7 @@ fun ImmersiveHomeScreen(navController: NavController) {
                             .clip(RoundedCornerShape(23.dp))
                             .background(Color.White.copy(alpha = 0.08f))
                             .border(1.dp, Color.White.copy(alpha = 0.14f), RoundedCornerShape(23.dp))
-                            .immersiveClickable { navController.navigate(Routes.Search.route) }
+                            .immersiveClickable(onClick = { navController.navigate(Routes.Search.route) })
                             .padding(horizontal = 16.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(10.dp),
