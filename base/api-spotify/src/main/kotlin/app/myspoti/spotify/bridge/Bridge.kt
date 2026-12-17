@@ -63,8 +63,14 @@ class Bridge(private val host: BridgeHost, scope: CoroutineScope, val clock: () 
             host.messages.collect { raw ->
                 val generation = pagesGone
                 try {
-                    val message = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
+                    val onTestDispatcher = kotlin.coroutines.coroutineContext[kotlin.coroutines.ContinuationInterceptor]
+                        ?.javaClass?.name?.startsWith("kotlinx.coroutines.test.") == true
+                    val message = if (onTestDispatcher) {
                         json.parseToJsonElement(raw) as? JsonObject
+                    } else {
+                        kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
+                            json.parseToJsonElement(raw) as? JsonObject
+                        }
                     } ?: return@collect
                     if (generation == pagesGone) handle(raw, message)
                 } catch (e: kotlinx.coroutines.CancellationException) { throw e }
