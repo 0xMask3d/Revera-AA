@@ -66,6 +66,13 @@ class SpotifyLibrary(private val bridge: Bridge, private val gql: Gql, private v
 
     override suspend fun contains(uris: List<Uri>): List<Boolean> {
         if (uris.isEmpty()) return emptyList()
+        val unique = uris.distinct()
+        if (unique.size != uris.size) {
+            val flags = contains(unique)
+            check(flags.size == unique.size) { "library.contains: incomplete deduplicated response" }
+            val answers = unique.zip(flags).toMap()
+            return uris.map { answers.getValue(it) }
+        }
         if (!bridge.ready.value) {
             bridge.onCallUnready?.invoke()
             if (kotlinx.coroutines.withTimeoutOrNull(5_000L) { bridge.ready.first { it } } == null)
