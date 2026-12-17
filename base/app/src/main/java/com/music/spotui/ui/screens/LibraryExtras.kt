@@ -690,7 +690,7 @@ fun LibraryItemSheet(entry: LibraryEntry, onDismiss: () -> Unit, onChanged: () -
         text = {
             Text(
                 if (entry.isFolder) stringResource(R.string.folder_delete_confirm, entry.name)
-                else "${stringResource(R.string.local_delete_playlist)} "${entry.name}"?",
+                else "${stringResource(R.string.local_delete_playlist)} \"${entry.name}\"?",
                 color = AppText,
             )
         },
