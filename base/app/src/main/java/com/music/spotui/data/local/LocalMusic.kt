@@ -50,12 +50,21 @@ object LocalMusic {
         context.checkSelfPermission(permission) == PackageManager.PERMISSION_GRANTED
 
     @Volatile private var cache: List<LocalTrack>? = null
+    @Volatile private var shownCache: List<LocalTrack>? = null
+
+    /** Last filtered track list loaded in this process (null before the first scan or without permission). */
+    fun cached(context: Context): List<LocalTrack>? = if (hasPermission(context)) shownCache else null
+
+    internal fun clearCache() {
+        cache = null
+        shownCache = null
+    }
 
     /** The tracks shown in Local Files: all of them but those of the folders left out ([LocalFolders]). */
     suspend fun tracks(context: Context, refresh: Boolean = false): List<LocalTrack> {
         val all = allTracks(context, refresh)
         val out = LocalFolders.excluded(context, all.map { it.folder }.toSet())
-        return if (out.isEmpty()) all else all.filter { it.folder !in out }
+        return (if (out.isEmpty()) all else all.filter { it.folder !in out }).also { shownCache = it }
     }
 
     /** Every folder holding music, with its number of tracks, by name. */

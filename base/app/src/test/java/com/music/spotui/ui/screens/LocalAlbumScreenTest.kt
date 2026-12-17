@@ -81,6 +81,12 @@ class LocalAlbumScreenTest {
                 }
             }
         })
+        LocalMusic.clearCache()
+        runBlocking { LocalMusic.tracks(app, refresh = true) }
+    }
+
+    @org.junit.After fun clearLocalAlbumCache() {
+        LocalMusic.clearCache()
     }
 
     @Test fun classicOpensTheAlbumAndReturnsToTheAlbumList() = openAlbum(Look.CLASSIC)
