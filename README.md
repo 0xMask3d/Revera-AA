@@ -5,6 +5,9 @@
   <a href="https://github.com/hunter-pkg/Revera-AA/releases/latest/download/Revera-ARMv8.apk">
     <img src="https://img.shields.io/badge/DOWNLOAD_LATEST_APK-Android_Phone_(ARMv8)-1DB954?style=for-the-badge&logo=android&logoColor=white" alt="Download Latest APK">
   </a>
+  <a href="https://apps.obtainium.imranr.dev/redirect?r=obtainium://app/%7B%22id%22%3A%22app.revera.aa%22%2C%22url%22%3A%22https%3A%2F%2Fgithub.com%2Fhunter-pkg%2FRevera-AA%22%2C%22author%22%3A%22hunter-pkg%22%2C%22name%22%3A%22Revera%20AA%22%7D">
+    <img src="https://img.shields.io/badge/GET_IT_ON-Obtainium-8B5CF6?style=for-the-badge&logo=android&logoColor=white" alt="Get it on Obtainium">
+  </a>
 </p>
 
 <p align="center">
