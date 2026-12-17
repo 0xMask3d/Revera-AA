@@ -177,7 +177,7 @@ object CatalogRuntime {
     suspend fun spotifyAlbumFor(uri: String): String? {
         known(uri)?.let { return it }
         val c = chain()
-        val s = spotifyOf(c) ?: return null
+        val s = spotifyOf(c) ?: if (signedIn()) spotify else return null
         val a = runCatching { c.album(uri) }.getOrNull() ?: return null
         val artist = a.artists.firstOrNull()?.name.orEmpty()
         val hits = runCatching { s.searchAlbums(if (artist.isBlank()) a.name else "${a.name} $artist", 0, 10).items }.getOrNull().orEmpty()
@@ -191,7 +191,7 @@ object CatalogRuntime {
     suspend fun spotifyArtistFor(uri: String): String? {
         known(uri)?.let { return it }
         val c = chain()
-        val s = spotifyOf(c) ?: return null
+        val s = spotifyOf(c) ?: if (signedIn()) spotify else return null
         val name = runCatching { c.artist(uri).name }.getOrNull()?.takeIf { it.isNotBlank() } ?: return null
         val same = runCatching { s.searchArtists(name, 0, 10).items }.getOrNull().orEmpty().firstOrNull { Match.name(it.name) == Match.name(name) } ?: return null
         return ItemUri.parse(same.uri).id.also { keep(uri, it) }
