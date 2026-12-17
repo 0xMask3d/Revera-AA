@@ -38,9 +38,32 @@ class MetadataApi(
     private fun <T> none(offset: Int) = Page<T>(emptyList(), offset, 0, null)
 
     private inner class MetadataSearch : Search by base.search {
+        private fun primaryOwn(c: ProviderChain): ApiProvider? =
+            signedIn()?.takeIf { c.providerOf(it.id) === it && c.ids.firstOrNull() == it.id }
+
+        private inline fun <T> tryDirect(block: () -> T): T? = try {
+            block()
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (_: Throwable) {
+            null
+        }
+
         override suspend fun all(query: String, limit: Int): SearchResults = coroutineScope {
             val c = chain()
             val own = signedIn()?.takeIf { c.providerOf(it.id) === it }
+            if (own != null && c.ids.firstOrNull() == own.id) {
+                val direct = tryDirect { own.searchAll(query, limit) }
+                if (direct != null && (
+                        direct.tracks.items.isNotEmpty() ||
+                            direct.albums.items.isNotEmpty() ||
+                            direct.artists.items.isNotEmpty() ||
+                            direct.playlists.items.isNotEmpty()
+                        )
+                ) {
+                    return@coroutineScope direct
+                }
+            }
             val music = async { c.all(query, limit) }
             // The platform's playlists, from its own search of every kind when it is in the chain.
             val playlists = async {
@@ -49,9 +72,34 @@ class MetadataApi(
             music.await().copy(playlists = playlists.await())
         }
 
-        override suspend fun tracks(query: String, offset: Int, limit: Int): Page<Track> = chain().tracks(query, offset, limit)
-        override suspend fun artists(query: String, offset: Int, limit: Int): Page<Artist> = chain().artists(query, offset, limit)
-        override suspend fun albums(query: String, offset: Int, limit: Int): Page<Album> = chain().albums(query, offset, limit)
+        override suspend fun tracks(query: String, offset: Int, limit: Int): Page<Track> {
+            val c = chain()
+            primaryOwn(c)?.let { own ->
+                val direct = tryDirect { own.searchTracks(query, offset, limit) }
+                if (direct != null && direct.items.isNotEmpty()) {
+                    return Page(direct.items.map { it.track }, direct.offset, direct.total, direct.nextOffset)
+                }
+            }
+            return c.tracks(query, offset, limit)
+        }
+
+        override suspend fun artists(query: String, offset: Int, limit: Int): Page<Artist> {
+            val c = chain()
+            primaryOwn(c)?.let { own ->
+                val direct = tryDirect { own.searchArtists(query, offset, limit) }
+                if (direct != null && direct.items.isNotEmpty()) return direct
+            }
+            return c.artists(query, offset, limit)
+        }
+
+        override suspend fun albums(query: String, offset: Int, limit: Int): Page<Album> {
+            val c = chain()
+            primaryOwn(c)?.let { own ->
+                val direct = tryDirect { own.searchAlbums(query, offset, limit) }
+                if (direct != null && direct.items.isNotEmpty()) return direct
+            }
+            return c.albums(query, offset, limit)
+        }
         override suspend fun playlists(query: String, offset: Int, limit: Int): Page<Playlist> = base.search.playlists(query, offset, limit)
         override suspend fun shows(query: String, offset: Int, limit: Int): Page<MediaCard> = base.search.shows(query, offset, limit)
         override suspend fun episodes(query: String, offset: Int, limit: Int): Page<Episode> = base.search.episodes(query, offset, limit)

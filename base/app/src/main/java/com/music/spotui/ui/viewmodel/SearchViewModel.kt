@@ -42,7 +42,7 @@ class SearchViewModel constructor(private val repository: AppRepository = Graph.
     var filter by androidx.compose.runtime.mutableStateOf(com.music.spotui.ui.screens.SearchFilter.Top)
 
     /** Runs the last search again (after an error). */
-    fun retry() = search(query)
+    fun retry() = search(query, immediate = true)
 
     init {
         // Start empty — results come from live searches, not the rate-limited
@@ -74,7 +74,7 @@ class SearchViewModel constructor(private val repository: AppRepository = Graph.
         }
     }
 
-    fun search(query: String) {
+    fun search(query: String, immediate: Boolean = false) {
         this.query = query
         searchJob?.cancel()
         // Typed again lately (back to a shorter text, a retyped word): the results of then, at once.
@@ -84,7 +84,7 @@ class SearchViewModel constructor(private val repository: AppRepository = Graph.
             return
         }
         searchJob = viewModelScope.launch(Dispatchers.IO) {
-            delay(300) // the debounce: a result per pause in typing, not per letter
+            if (!immediate) delay(150) // snappy debounce while typing; instant on submit / suggestion tap
             var last: SearchResults? = null
             repository.searchEverything(query).collect { result ->
                 // While the next results load, the last ones stay on screen.

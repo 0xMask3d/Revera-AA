@@ -164,7 +164,7 @@ fun ImmersiveSearchScreen(navController: NavController) {
     val suggestions by produceState(emptyList<String>(), text) {
         value = emptyList()
         if (text.isBlank()) return@produceState
-        delay(300)
+        delay(150)
         value = runCatching { MyspotiRuntime.api.search.suggestions(text.trim(), 6) }.getOrDefault(emptyList())
             .filter { !it.equals(text.trim(), ignoreCase = true) }
     }
@@ -198,7 +198,7 @@ fun ImmersiveSearchScreen(navController: NavController) {
                         ImmersiveSearchField(
                             query = text,
                             onQueryChange = { vm.search(it) },
-                            onSubmit = { vm.search(text) },
+                            onSubmit = { vm.search(text, immediate = true) },
                             focusRequester = fieldFocus,
                             placeholder = stringResource(R.string.search_header_field_hint),
                             modifier = Modifier
@@ -254,7 +254,7 @@ fun ImmersiveSearchScreen(navController: NavController) {
                 // The completions for what is typed: one tap searches it.
                 if (suggestions.isNotEmpty()) {
                     items(suggestions, key = { "suggest:$it" }) { term ->
-                        SuggestionRow(term) { vm.search(term) }
+                        SuggestionRow(term) { vm.search(term, immediate = true) }
                     }
                 }
                 searchResults(

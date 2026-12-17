@@ -54,7 +54,7 @@ class Api constructor(
     private val api: MyspotiApi get() = MyspotiRuntime.api
     private val ytmChosen get() = com.music.spotui.di.YtmRuntime.chosen
     private suspend fun catalogReady(uri: String) = com.music.spotui.data.NetworkStatus.awaitOnline() &&
-        (if (uri.startsWith("ytmusic:")) com.music.spotui.di.YtmRuntime.account.refreshSignIn() else ready())
+        (if (ytmChosen && uri.startsWith("ytmusic:")) com.music.spotui.di.YtmRuntime.account.refreshSignIn() else ready())
 
     private fun stableId(key: String): Int = key.hashCode() and 0x7fffffff
 
@@ -714,7 +714,7 @@ class Api constructor(
         if (artistName.isBlank() && knownArtistId.isBlank()) { emit(Response.Success(ArtistOverviewModel(name = artistName))); return@flow }
         if (!catalogReady(knownArtistId)) { emit(Response.Error(notSignedIn())); return@flow }
         val uri = when {
-            knownArtistId.startsWith("ytmusic:") -> knownArtistId
+            ytmChosen && knownArtistId.startsWith("ytmusic:") -> knownArtistId
             // An artist of another provider: its Spotify page when Spotify has the same name, else its own.
             knownArtistId.contains(':') ->
                 runCatching { com.music.spotui.data.catalog.CatalogRuntime.spotifyArtistFor(knownArtistId) }.getOrNull()?.let { "spotify:artist:$it" } ?: knownArtistId
@@ -722,7 +722,7 @@ class Api constructor(
             else -> runCatching { findArtist(artistName) }.getOrNull()?.uri
         }
         if (uri == null) { emit(Response.Error(context.getString(R.string.artist_not_found))); return@flow }
-        val catalog = if (uri.startsWith("ytmusic:")) com.music.spotui.di.YtmRuntime.account.metadata else api.catalog
+        val catalog = if (ytmChosen && uri.startsWith("ytmusic:")) com.music.spotui.di.YtmRuntime.account.metadata else api.catalog
         // Shown again within a few minutes (back, the releases page, another tap): from memory,
         // without asking Spotify for the page and the whole discography once more.
         ArtistCache.map[uri]?.let { (at, cached) ->
@@ -966,10 +966,10 @@ class Api constructor(
         // read from that provider and not kept on storage.
         val other = asked.contains(':')
         if (other && !catalogReady(asked)) { emit(Response.Error(notSignedIn())); return@flow }
-        val albumId = if (asked.startsWith("ytmusic:")) asked else if (other) runCatching { com.music.spotui.data.catalog.CatalogRuntime.spotifyAlbumFor(asked) }.getOrNull() ?: asked else asked
+        val albumId = if (ytmChosen && asked.startsWith("ytmusic:")) asked else if (other) runCatching { com.music.spotui.data.catalog.CatalogRuntime.spotifyAlbumFor(asked) }.getOrNull() ?: asked else asked
         val onSpotify = !albumId.contains(':')
         val uri = if (onSpotify) "spotify:album:$albumId" else albumId
-        val catalog = if (uri.startsWith("ytmusic:")) com.music.spotui.di.YtmRuntime.account.metadata else api.catalog
+        val catalog = if (ytmChosen && uri.startsWith("ytmusic:")) com.music.spotui.di.YtmRuntime.account.metadata else api.catalog
         val saved = if (stored && onSpotify) withContext(Dispatchers.IO) { ScreenCache.albumPage(albumId).read() } else null
         if (saved != null) {
             SongPlayer.registerContext(saved.tracks.map { it.url }, uri)

@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.1.2
+• Bug fix: Fixed a false "signed out of Spotify" error when opening albums or artists from search results.
+• Performance: Made search faster and more responsive by prioritizing Spotify search directly and reducing input delay.
+
 ## 1.1.1
 • Modern Home UI with ambient glow.
 • Framed square album art and cleaner player controls.
