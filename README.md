@@ -42,6 +42,7 @@
 * **Spotify Style Car Controls:** Quick buttons for **Like**, **Shuffle**, **Start Song Radio**, and **Repeat**, complete with circular active indicator dots, live Song Radio highlighting, and smooth Song Radio continuation with no Track 1 flash.
 
 ### Faster & More Reliable Everyday Playback
+* **Modern Immersive & Classic UI:** Ambient glow Home screen with inline search bar, frosted neon mini player, framed square album art (tap to toggle full screen), and volume bar hidden by default.
 * **Instant First Tap Play:** Launches and starts tracks quickly from a cold open on any Android phone, with snappier track skips and smooth playlist scrolling across your entire Library and Liked Songs.
 * **Tunnel & Signal Drop Recovery:** Pauses cleanly when signal drops or Airplane Mode turns on, then resumes audibly right where you left off once signal returns without hijacking playback on another family member's device.
 * **Zero Clutter & 100% Ad Free:** No audio ads, no banners, no Discord startup popups, and no first launch ad link unlock screens.
