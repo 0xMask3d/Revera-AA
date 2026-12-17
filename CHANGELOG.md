@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.1.3
+• Bug fix: Updated the installed app display name to Revera-AA.
+• Bug fix: Fixed update checks on startup and re-shows skipped updates every time the app is opened.
+
 ## 1.1.2
 • Bug fix: Fixed a false "signed out of Spotify" error when opening albums or artists from search results.
 • Performance: Made search faster and more responsive by prioritizing Spotify search directly and reducing input delay.

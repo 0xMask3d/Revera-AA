@@ -179,7 +179,7 @@ fun ImmersiveLocalFilesScreen(navController: NavController) {
     val context = LocalContext.current
     var granted by remember { mutableStateOf(LocalMusic.hasPermission(context)) }
     var askedOnce by remember { mutableStateOf(false) }
-    var tracks by remember { mutableStateOf<List<LocalTrack>?>(null) }
+    var tracks by remember { mutableStateOf<List<LocalTrack>?>(LocalMusic.cached(context)) }
     var find by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf("") }
     var browse by androidx.compose.runtime.saveable.rememberSaveable { mutableIntStateOf(1) }
     var selectedArtistKey by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf<String?>(null) }
