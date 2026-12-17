@@ -21,7 +21,7 @@ object UpdateChecker {
     data class Release(val version: String, val pageUrl: String, val notes: String = "", val apkUrl: String = "")
 
     /** Launch / resume check: not more often than this (releases can come several a day). */
-    const val INTERVAL_MS = 3_600_000L
+    const val INTERVAL_MS = 15 * 60_000L
     /** While the app stays open, the check runs again this often. */
     const val PERIODIC_MS = 6 * 3_600_000L
     /** After a failed automatic check (offline, rate limit), wait this long before trying again. */
@@ -51,13 +51,19 @@ object UpdateChecker {
      * successful check is less than [INTERVAL_MS] old; a failed one is retried after [RETRY_MS]
      * and never erases the release already known.
      */
+    @Volatile private var checkedThisLaunch = false
+
     suspend fun check(context: Context, manual: Boolean = false): Release? = withContext(Dispatchers.IO) {
         val repo = BuildConfig.UPDATE_BASE_URL
         if (repo.isBlank()) return@withContext null
         val prefs = context.getSharedPreferences("updates", Context.MODE_PRIVATE)
         val now = System.currentTimeMillis()
-        if (prefs.getString("source", null) == repo && (now - prefs.getLong("checked_at", 0L) < INTERVAL_MS || now - prefs.getLong("tried_at", 0L) < RETRY_MS)) return@withContext pending(prefs, manual)
-        store(prefs, fetch(repo, force = false), now)
+        val sameSource = prefs.getString("source", null) == repo
+        val freshEnough = sameSource && checkedThisLaunch && (now - prefs.getLong("checked_at", 0L) < INTERVAL_MS || now - prefs.getLong("tried_at", 0L) < RETRY_MS)
+        if (freshEnough) return@withContext pending(prefs, manual)
+        val result = fetch(repo, force = !checkedThisLaunch)
+        if (result is Fetch.Ok) checkedThisLaunch = true
+        store(prefs, result, now)
         pending(prefs, manual)
     }
 
@@ -98,7 +104,7 @@ object UpdateChecker {
         // reads the list: the newest beta, compared with [isNewer].
         // Both channels read the list: the repository also carries Myspoti's releases (2.x, whose
         // "latest" is one of them), never this app's.
-        val url = "$repo/releases?per_page=20"
+        val url = "$repo/releases?per_page=30"
         val request = Request.Builder().url(url)
             .header("Accept", "application/vnd.github+json")
             .header("User-Agent", "Revera-AA/${BuildConfig.VERSION_NAME}")
@@ -150,7 +156,6 @@ object UpdateChecker {
         if (prefs.getString("source", null) != BuildConfig.UPDATE_BASE_URL) return null
         val version = prefs.getString("version", null) ?: return null
         val url = prefs.getString("url", null) ?: return null
-        if (!manual && prefs.getString("dismissed", null) == version) return null
         return Release(version, url, prefs.getString("notes", null).orEmpty(), prefs.getString("apk", null).orEmpty()).takeIf { isNewer(version, BuildConfig.VERSION_NAME) }
     }
 
@@ -184,7 +189,7 @@ object UpdateChecker {
 
     fun dismiss(context: Context, release: Release) {
         context.getSharedPreferences("updates", Context.MODE_PRIVATE).edit()
-            .putString("dismissed", release.version).apply()
+            .remove("dismissed").apply()
     }
 
     /**
