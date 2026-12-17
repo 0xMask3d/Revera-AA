@@ -62,8 +62,22 @@ object NativeAudio : app.myspoti.spotify.AccountAudio, app.myspoti.spotify.sync.
     private const val KEY_LAST_DEVICE = "last_device_id"
     private const val KEY_LAST_SPCLIENT = "last_spclient"
 
+    private const val KEY_NORMALIZE_VOLUME = "normalize_volume"
+    private const val KEY_NORMALIZE_LEVEL = "normalize_volume_level"
+
     /** The setting: the engine plays the account's songs (on unless turned off). */
     @Volatile var enabled: Boolean = Graph.app.getSharedPreferences(PREFS, 0).getBoolean("on", true)
+        private set
+
+    @Volatile var normalizationLevel: app.myspoti.engine.VolumeLevel? =
+        Graph.app.getSharedPreferences(PREFS, 0).let { prefs ->
+            if (!prefs.getBoolean(KEY_NORMALIZE_VOLUME, false)) null
+            else {
+                val stored = prefs.getString(KEY_NORMALIZE_LEVEL, null)
+                app.myspoti.engine.VolumeLevel.entries.firstOrNull { it.name == stored }
+                    ?: app.myspoti.engine.VolumeLevel.NORMAL
+            }
+        }
         private set
 
     @Volatile private var staleDeviceIds: Set<String> = loadInitialStaleIds()
@@ -203,6 +217,17 @@ object NativeAudio : app.myspoti.spotify.AccountAudio, app.myspoti.spotify.sync.
         if (!value) scope.launch { runCatching { stop() } }
     }
 
+    fun setNormalizationLevel(context: Context, level: app.myspoti.engine.VolumeLevel?) {
+        normalizationLevel = level
+        context.getSharedPreferences(PREFS, 0).edit().apply {
+            putBoolean(KEY_NORMALIZE_VOLUME, level != null)
+            if (level != null) putString(KEY_NORMALIZE_LEVEL, level.name)
+        }.apply()
+        player?.refreshVolumeNormalization()
+        LocalPlayer.refreshVolumeNormalization()
+        if (MyspotiRuntime.isStarted) MyspotiRuntime.spotify.player.setVolumeNormalization(level)
+    }
+
     override val deviceId: String? get() = engine?.deviceId
     override val holdsPlayback: Boolean get() = engine?.now?.value != null
 
@@ -230,6 +255,7 @@ object NativeAudio : app.myspoti.spotify.AccountAudio, app.myspoti.spotify.sync.
     fun attach() {
         val spotify = MyspotiRuntime.spotify
         spotify.player.audio = this
+        spotify.player.setVolumeNormalization(normalizationLevel)
         spotify.devices.ownDeviceId = { deviceId }
         spotify.devices.staleOwnDeviceIds = { staleDeviceIds }
         deregisterPreviousDevice()
@@ -684,6 +710,7 @@ object NativeAudio : app.myspoti.spotify.AccountAudio, app.myspoti.spotify.sync.
             "widevine=${WidevineInfo.summary} http=${http?.status ?: "-"} last=$lastEvent"
     }
 
+    @androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
     private suspend fun started(context: Context, forceL3: Boolean): NativeEngine = lock.withLock {
         engine?.let { return it }
         val startedAt = android.os.SystemClock.elapsedRealtime()
@@ -693,8 +720,13 @@ object NativeAudio : app.myspoti.spotify.AccountAudio, app.myspoti.spotify.sync.
         stage("configuration")
         val chromium = ChromiumHttp(context).also { http = it }
         val logged = LoggedHttp(chromium)
+        // The native account renderer can be built before LocalPlayer has ever been used.
+        withContext(Dispatchers.Main.immediate) { com.music.spotui.data.preferences.EqualizerPref.initialize() }
         val p = Media3DrmPlayer(context, chromium, log = ::log, forceL3 = forceL3,
-            relaxAudioFocus = { SongPlayer.relaxCallFocus }).also {
+            relaxAudioFocus = { SongPlayer.relaxCallFocus },
+            audioProcessors = arrayOf(EqualizerProcessor()),
+            volumeLevel = { normalizationLevel },
+        ).also {
             player = it
             it.refreshAudioFocus()
         }
