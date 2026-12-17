@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.1.1
+• Modern Home UI with ambient glow.
+• Framed square album art and cleaner player controls.
+• Android Auto steering wheel skip fixes, stable queue button.
+• Bug fixes and performance improvements
+
 ## 1.0.17
 
 - **Android Auto Auto-Play Toggle**: Choose in Playback settings whether music starts automatically on Android Auto connect.
@@ -644,7 +650,7 @@ A new engine, written from scratch, and a cleaner app on top of it.
 - **Light-mode phones**: the app stays dark, so an empty or failed page (like Podcasts, #36) no longer shows white.
 - **API**: playlist access (base permission) and cover upload, checked live; "Hide song" is not available in the Web Player (it reports it cannot ban), so it is not offered.
 
-## 1.1.1
+## 1.1.1 (Legacy Myspoti)
 
 - **Data saver** (profile menu): on mobile data Myspoti uses no data at all. Only downloaded songs and Local Files play, downloads wait for Wi-Fi, and the Spotify player comes back on its own on Wi-Fi.
 - **Find in a list**: search inside Liked Songs, a playlist or Local Files (title, artist or album).
