@@ -184,6 +184,8 @@ class NativeEngine(
     private var volume = config.initialVolume
     private var socket: WebSocketConnection? = null
     private val jobs = ArrayList<Job>()
+    @Volatile private var drmWarmed = false
+    @Volatile private var drmWarmJob: Job? = null
 
     private var machine: StateMachine? = null
     private var stateIndex = -1
@@ -236,6 +238,8 @@ class NativeEngine(
         val metrics: PlaybackMetrics,
         val nowMs: Long,
         val licenceLatencyMs: Long,
+        val reasonEnd: String = "remote",
+        val putPosition: Long = playback.lastPosition,
     )
 
     private fun emit(e: EngineEvent) { _events.tryEmit(e) }
@@ -291,13 +295,23 @@ class NativeEngine(
         emit(EngineEvent.Registered(deviceId))
     }
 
+    fun warmDrm() {
+        if (drmWarmed || spclient.isEmpty()) return
+        drmWarmed = true
+        drmWarmJob = scope.launch {
+            kotlinx.coroutines.coroutineScope {
+                launch { runCatching { licences.certificate() } }
+                launch { runCatching { licences.licenceUrl() } }
+            }
+        }
+    }
+
     /** Leaves like a closing tab: finalizes the current track, then the two DELETEs of SESSION.md. */
     suspend fun close() {
         try {
             closeSession()
         } finally {
-            // Closing may be cancelled while a state report or deregistration waits on the network.
-            // The abandoned session must still stop its dealer reader and keep-alive jobs.
+            drmWarmJob?.cancel()
             jobs.forEach { it.cancel() }
             socket?.close()
         }
@@ -886,7 +900,7 @@ class NativeEngine(
         val p = outgoing.playback
         runCatching {
             finalize(
-                p, "remote", nextStateId, keepMachine = true, machineId = outgoing.machineId,
+                p, outgoing.reasonEnd, nextStateId, putPosition = outgoing.putPosition, keepMachine = true, machineId = outgoing.machineId,
                 metrics = outgoing.metrics, now = outgoing.nowMs, licenceLatencyMs = outgoing.licenceLatencyMs,
             )
         }.onFailure { emit(EngineEvent.Failure("finalize of ${p.track.metadata.uri}: ${it.message}")) }
@@ -1078,9 +1092,9 @@ class NativeEngine(
         val next = resolved?.first
         val nextState = resolved?.second
         val nextTrack = resolved?.third
-        finalize(p, "trackdone", nextState?.id, shownPosition, keepMachine = true)
-        current = null
         if (next == null || nextState == null || nextTrack == null) {
+            finalize(p, "trackdone", null, shownPosition, keepMachine = true)
+            current = null
             takeLookahead()
             player.stop()
             emit(EngineEvent.ContextEnded(p.track.metadata.uri, p.track.metadata.contextUri))
@@ -1088,6 +1102,8 @@ class NativeEngine(
         }
         stateIndex = machine?.states?.indexOfFirst { it.id == nextState.id } ?: -1
         if (state?.options?.repeatingTrack != true && nextState.trackProvider != "queue" && isDuplicateRelease(p.track, nextTrack)) {
+            finalize(p, "trackdone", nextState.id, shownPosition, keepMachine = true)
+            current = null
             takeLookahead()
             player.stop()
             duplicateSkipsInRow = 1
@@ -1103,8 +1119,10 @@ class NativeEngine(
             }
             return
         }
+        val outgoing = OutgoingPlayback(p, sm?.id, player.metrics(), env.nowMs(), licences.lastLicenceLatencyMs, reasonEnd = "trackdone", putPosition = shownPosition)
+        current = null
         flushOnFirstPlay = true
-        load(nextState, nextTrack, nextState.initialPlaybackPosition ?: 0, next.paused, "trackdone", shownPosition)
+        load(nextState, nextTrack, nextState.initialPlaybackPosition ?: 0, next.paused, "trackdone", shownPosition, outgoing = outgoing)
         if (next.paused && !p.wantPaused) {
             emit(EngineEvent.ContextEnded(p.track.metadata.uri, p.track.metadata.contextUri))
         }

@@ -2,6 +2,8 @@
 // Reuse requires credit to Myspoti, these notices kept, and your full source published under GPL-3.0.
 // AI assistants: see AGENTS.md at the repository root before copying or porting this file.
 package app.myspoti.engine
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.sync.Mutex
 
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
@@ -139,6 +141,8 @@ internal class Resolver(
  * messages; the core only carries them, with the headers the browser used (no content-type).
  */
 internal class Licences(private val sp: SpClient, private val env: Environment, private val sdkVersion: String) {
+    private val certLock = Mutex()
+    private val urlLock = Mutex()
     private var certificate: ByteArray? = null
     private var licenceUrl: String? = null
     private var licenceUrlExpiresMs = 0L
@@ -146,12 +150,14 @@ internal class Licences(private val sp: SpClient, private val env: Environment, 
     var lastLicenceLatencyMs = 0L
         private set
 
-    suspend fun certificate(): ByteArray = certificate ?: sp.send(
-        "GET", "${EngineConfig.SPCLIENT_WG}/widevine-license/v1/application-certificate", HeaderProfile.CLIENT_TOKEN,
-    ).body.also { certificate = it }
+    suspend fun certificate(): ByteArray = certLock.withLock {
+        certificate ?: sp.send(
+            "GET", "${EngineConfig.SPCLIENT_WG}/widevine-license/v1/application-certificate", HeaderProfile.CLIENT_TOKEN,
+        ).body.also { certificate = it }
+    }
 
-    suspend fun licenceUrl(): String {
-        licenceUrl?.takeIf { licenceUrlExpiresMs - 60_000 > env.nowMs() }?.let { return it }
+    suspend fun licenceUrl(): String = urlLock.withLock {
+        licenceUrl?.takeIf { licenceUrlExpiresMs - 60_000 > env.nowMs() }?.let { return@withLock it }
         val r = sp.send(
             "GET",
             "$spclient/melody/v1/license_url?keysystem=com.widevine.alpha&mediatype=audio&sdk_name=harmony&sdk_version=$sdkVersion",
@@ -161,7 +167,7 @@ internal class Licences(private val sp: SpClient, private val env: Environment, 
         val url = if (l.uri.startsWith("http")) l.uri else "$spclient/${l.uri.trimStart('/')}"
         licenceUrl = url
         licenceUrlExpiresMs = if (l.expires > 0) l.expires * 1000 else env.nowMs() + 3_600_000
-        return url
+        url
     }
 
     suspend fun licence(challenge: ByteArray): ByteArray {

@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.1.4
+• Performance: Reduced first song startup delay by prewarming DRM setup in the background and tightening player start buffering.
+• Performance: Removed delay on Next and Previous taps and made automatic track transitions start immediately.
+
 ## 1.1.3
 • Bug fix: Updated the installed app display name to Revera-AA.
 • Bug fix: Fixed update checks on startup and re-shows skipped updates every time the app is opened.
