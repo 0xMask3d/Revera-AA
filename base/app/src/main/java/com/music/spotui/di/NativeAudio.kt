@@ -66,18 +66,20 @@ object NativeAudio : app.myspoti.spotify.AccountAudio, app.myspoti.spotify.sync.
     private const val KEY_NORMALIZE_LEVEL = "normalize_volume_level"
 
     /** The setting: the engine plays the account's songs (on unless turned off). */
-    @Volatile var enabled: Boolean = Graph.app.getSharedPreferences(PREFS, 0).getBoolean("on", true)
+    @Volatile var enabled: Boolean = runCatching { Graph.app.getSharedPreferences(PREFS, 0).getBoolean("on", true) }.getOrDefault(true)
         private set
 
     @Volatile var normalizationLevel: app.myspoti.engine.VolumeLevel? =
-        Graph.app.getSharedPreferences(PREFS, 0).let { prefs ->
-            if (!prefs.getBoolean(KEY_NORMALIZE_VOLUME, false)) null
-            else {
-                val stored = prefs.getString(KEY_NORMALIZE_LEVEL, null)
-                app.myspoti.engine.VolumeLevel.entries.firstOrNull { it.name == stored }
-                    ?: app.myspoti.engine.VolumeLevel.NORMAL
+        runCatching {
+            Graph.app.getSharedPreferences(PREFS, 0).let { prefs ->
+                if (!prefs.getBoolean(KEY_NORMALIZE_VOLUME, false)) null
+                else {
+                    val stored = prefs.getString(KEY_NORMALIZE_LEVEL, null)
+                    app.myspoti.engine.VolumeLevel.entries.firstOrNull { it.name == stored }
+                        ?: app.myspoti.engine.VolumeLevel.NORMAL
+                }
             }
-        }
+        }.getOrNull()
         private set
 
     @Volatile private var staleDeviceIds: Set<String> = loadInitialStaleIds()

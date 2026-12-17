@@ -28,7 +28,9 @@ object AppStorage {
 
     /** The media cache's size as chosen, in MB (Compose state). */
     var mediaCacheMb by mutableStateOf(
-        Graph.app.getSharedPreferences(PREFS, 0).getInt(KEY_MEDIA_MB, MEDIA_DEFAULT_MB).takeIf { it in MEDIA_CACHE_CHOICES } ?: MEDIA_DEFAULT_MB)
+        runCatching {
+            Graph.app.getSharedPreferences(PREFS, 0).getInt(KEY_MEDIA_MB, MEDIA_DEFAULT_MB).takeIf { it in MEDIA_CACHE_CHOICES } ?: MEDIA_DEFAULT_MB
+        }.getOrDefault(MEDIA_DEFAULT_MB))
         private set
 
     /** The size the open cache was given (null before its first use): the cache is sized once, so a change applies at the next start. */
@@ -41,7 +43,9 @@ object AppStorage {
     }
 
     var clearMediaOnNewSession by mutableStateOf(
-        Graph.app.getSharedPreferences(PREFS, 0).getBoolean("clear_media_on_new_session", false))
+        runCatching {
+            Graph.app.getSharedPreferences(PREFS, 0).getBoolean("clear_media_on_new_session", false)
+        }.getOrDefault(false))
         private set
 
     fun chooseClearMediaOnNewSession(on: Boolean) {

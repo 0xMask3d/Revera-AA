@@ -122,7 +122,7 @@ class EqualizerAudioSinkTest {
                 Thread.sleep(5)
             }
             val captured = pcm.toList()
-            assertEquals("decoded samples", samples.size * 2, captured.sumOf { it.size })
+            assertEquals("decoded samples (state=${player.playbackState}, playWhenReady=${player.playWhenReady}, suppression=${player.playbackSuppressionReason}, loading=${player.isLoading}, buffered=${player.bufferedPosition})", samples.size * 2, captured.sumOf { it.size })
             val output = ByteBuffer.wrap(captured.reduce(ByteArray::plus)).order(ByteOrder.LITTLE_ENDIAN)
             output.position(output.limit() / 2)
             var energy = 0.0
@@ -138,6 +138,7 @@ class EqualizerAudioSinkTest {
             ShadowAudioTrack.removeAudioDataListener(listener)
             player.release()
             EqualizerPref.setEnabled(app, false)
+            shadowOf(Looper.getMainLooper()).idle()
             cache?.removeResource(key)
             file?.delete()
         }
