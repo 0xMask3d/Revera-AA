@@ -206,19 +206,19 @@ class Bridge(private val host: BridgeHost, scope: CoroutineScope, val clock: () 
      * logged (and it does not wake an idle page, [BridgeHost.commandComing]). [label]: who sends
      * it, written in its log line (a play's origin).
      */
-    suspend fun call(method: String, args: JsonObject = JsonObject(emptyMap()), timeoutMs: Long = 20_000, quiet: Boolean = false, label: String? = null): JsonElement {
+    suspend fun call(method: String, args: JsonObject = JsonObject(emptyMap()), timeoutMs: Long = 20_000, quiet: Boolean = false, label: String? = null, expectedPage: Int? = null): JsonElement {
         if (!_ready.value) onCallUnready?.invoke()
         if (!quiet) host.commandComing()
         // The page is reloading: nothing would answer, the call would only wait for its timeout.
-        val page = pagesGone
-        if (gone) throw BridgeException("not ready")
+        val page = expectedPage ?: pagesGone
+        if (gone || (expectedPage != null && (!_ready.value || pagesGone != expectedPage))) throw BridgeException("not ready")
         val id = ids.incrementAndGet()
         val waiter = CompletableDeferred<JsonElement>()
         pending[id] = waiter
         try {
             // The page went away between the check above and the waiter's registration: pageGone
             // did not see this call, and nothing of that page will answer it.
-            if (gone || pagesGone != page) throw BridgeException("page reloaded")
+            if (gone || pagesGone != page || (expectedPage != null && !_ready.value)) throw BridgeException("page reloaded")
             val started = clock()
             if (!quiet && verbose) logger?.invoke("call #$id $method${label?.let { " ($it)" }.orEmpty()} ${LogMask.shown(args.toString())}")
             // Run only by the page it was made for (the generation set by inject), which says so.
