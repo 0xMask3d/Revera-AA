@@ -4012,9 +4012,14 @@ object SongPlayer {
             return dev.id == picked && activeSupportsRemoteVolume && !LocalPlayer.active.value
         }
 
+    private var deviceRefreshJob: kotlinx.coroutines.Job? = null
+
     private fun refreshDevice() {
-        scope.launch {
-            runCatching { api.devices.refresh() }
+        if (deviceRefreshJob?.isActive == true) return
+        deviceRefreshJob = scope.launch {
+            try { api.devices.refresh() }
+            catch (e: kotlinx.coroutines.CancellationException) { throw e }
+            catch (_: Exception) { return@launch }
             val active = api.devices.devices.value.firstOrNull { it.active }
             val ownStale = active != null && !active.local && NativeAudio.isOwnStaleDevice(active.id)
             if (ownStale && NativeAudio.current.value == null) scope.launch { NativeAudio.deregisterStaleNow() }
