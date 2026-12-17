@@ -266,7 +266,7 @@ object NativeAudio : app.myspoti.spotify.AccountAudio, app.myspoti.spotify.sync.
     /** The engine, started and registered first if it was not (the account's player, or the listen mirror's device). */
     override suspend fun ready(): NativeEngine {
         accountReset?.join()
-        return started(Graph.app, forceL3 = false)
+        return started(Graph.app, forceL3 = false).also { it.warmDrm() }
     }
 
     @Volatile private var accountReset: Job? = null
@@ -332,8 +332,8 @@ object NativeAudio : app.myspoti.spotify.AccountAudio, app.myspoti.spotify.sync.
     private suspend fun foreground() {
         if (app.myspoti.host.android.PlaybackService.isForeground) return
         app.myspoti.host.android.PlaybackService.ensureStarted(Graph.app)
-        kotlinx.coroutines.withTimeoutOrNull(FOREGROUND_MS) { while (!app.myspoti.host.android.PlaybackService.isForeground) kotlinx.coroutines.delay(40) }
-        kotlinx.coroutines.delay(150)
+        kotlinx.coroutines.withTimeoutOrNull(FOREGROUND_MS) { while (!app.myspoti.host.android.PlaybackService.isForeground) kotlinx.coroutines.delay(20) }
+        kotlinx.coroutines.delay(80)
     }
     private const val FOREGROUND_MS = 2_000L
     private const val LOAD_WAIT_MS = 6_000L
@@ -363,8 +363,7 @@ object NativeAudio : app.myspoti.spotify.AccountAudio, app.myspoti.spotify.sync.
 
     private val queuedSteps = java.util.concurrent.atomic.AtomicInteger(0)
     private val lastNextTap = java.util.concurrent.atomic.AtomicLong(0)
-    // Wait long enough (~420 ms) so rapid 3-4x taps coalesce into one jumpForward call.
-    private const val NEXT_QUIET_MS = 420L
+    private const val NEXT_QUIET_MS = 220L
     private const val NEXT_BATCH_MAX_MS = 3_500L
 
     private fun forwardQueue(queue: app.myspoti.api.Queue?): NativeEngine.ForwardQueue? {
@@ -373,11 +372,12 @@ object NativeAudio : app.myspoti.spotify.AccountAudio, app.myspoti.spotify.sync.
         return NativeEngine.ForwardQueue(entry(current), (queue.queued + queue.nextUp).map(::entry))
     }
 
-    private suspend fun collectSteps(): Int {
+    private suspend fun collectSteps(quietMs: Long): Int {
+        if (quietMs <= 0L) return queuedSteps.getAndSet(0)
         val deadline = android.os.SystemClock.elapsedRealtime() + NEXT_BATCH_MAX_MS
         while (queuedSteps.get() != 0) {
             val now = android.os.SystemClock.elapsedRealtime()
-            val wait = minOf(lastNextTap.get() + NEXT_QUIET_MS, deadline) - now
+            val wait = minOf(lastNextTap.get() + quietMs, deadline) - now
             if (wait <= 0) break
             kotlinx.coroutines.delay(wait)
         }
@@ -415,8 +415,10 @@ object NativeAudio : app.myspoti.spotify.AccountAudio, app.myspoti.spotify.sync.
                 // taps in the same burst would each ask for another transfer and wait for it,
                 // keeping the screen on the last song while nothing moved (reported 1.0.9/1.0.10).
                 var coldStep = false
+                var firstPass = true
                 while (on && !coldStep) {
-                    val delta = collectSteps()
+                    val delta = collectSteps(if (firstPass) 0L else NEXT_QUIET_MS)
+                    firstPass = false
                     if (delta == 0) break
                     if (delta > 0) {
                         val from = engine?.now?.value?.uri
