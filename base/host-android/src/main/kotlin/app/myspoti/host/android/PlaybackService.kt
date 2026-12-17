@@ -336,7 +336,10 @@ class PlaybackService : MediaBrowserServiceCompat() {
             val event = androidx.core.content.IntentCompat.getParcelableExtra(mediaButtonEvent, Intent.EXTRA_KEY_EVENT, android.view.KeyEvent::class.java)
             val mapped = event?.let { HeadsetButtons.commandOf(it.keyCode) }
             if (event != null && mapped != null) {
-                if (event.action == android.view.KeyEvent.ACTION_DOWN && event.repeatCount == 0) headset(mapped)
+                if (event.action == android.view.KeyEvent.ACTION_DOWN && event.repeatCount == 0) {
+                    AppLog.d("media button: keyCode=${event.keyCode} -> ${mapped.label}")
+                    headset(mapped)
+                }
                 return true
             }
             return super.onMediaButtonEvent(mediaButtonEvent)

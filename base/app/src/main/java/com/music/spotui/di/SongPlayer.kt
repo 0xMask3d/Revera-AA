@@ -1545,6 +1545,7 @@ object SongPlayer {
             }
         } else emptyList()
         val rows = if (engineRows.isNotEmpty()) engineRows else fallbackRows
+        if (queueStale && rows.isEmpty() && carQueue.isNotEmpty()) return
         val activeSong = (if (queueStale) null else q.current)
             ?: fb?.second?.firstOrNull { activeId.isNotBlank() && (it.spotifyTrackId == activeId || it.url == activeUri) }
             ?: fb?.second?.firstOrNull()?.takeIf { fallbackRows.isNotEmpty() }
@@ -4681,6 +4682,13 @@ object SongPlayer {
             i >= 0 && t >= 0 && i == (if (after) t + 1 else t - 1)
         }
 
+    private fun placedItem(q: app.myspoti.api.Queue, item: app.myspoti.api.NowPlaying, target: app.myspoti.api.NowPlaying, after: Boolean): Boolean =
+        listOf(q.queued, q.nextUp).any { part ->
+            val i = part.indexOfFirst { if (!item.uid.isNullOrBlank()) it.uid == item.uid else it.uri == item.uri }
+            val t = part.indexOfFirst { if (!target.uid.isNullOrBlank()) it.uid == target.uid else it.uri == target.uri }
+            i >= 0 && t >= 0 && i == (if (after) t + 1 else t - 1)
+        }
+
     /**
      * Debug builds: a queue drawn with no player behind it (QueueProbeActivity, to drag rows on an
      * emulator); its moves are applied to it at once, as the local player reports them.
@@ -4723,7 +4731,7 @@ object SongPlayer {
             val b = liveItem(target) ?: return@queueMove
             api.player.moveInQueue(a, b, after)
             // Done once Spotify shows it in place, not at its first report: that one may still be of the old order.
-            awaitQueue { placed(it, a.uri, b.uri, after) }
+            awaitQueue { placedItem(it, a, b, after) }
         }
     }
 
@@ -4747,18 +4755,27 @@ object SongPlayer {
         }
         queueMove {
             val a = liveItem(item) ?: return@queueMove
-            val first = apiQueue?.queued?.firstOrNull()
+            val existingQueued = apiQueue?.queued.orEmpty()
+            val first = existingQueued.firstOrNull()
+            val existingUids = existingQueued.mapNotNull { it.uid?.takeIf(String::isNotBlank) }.toSet()
+            val existingUriCount = existingQueued.count { it.uri == a.uri }
             api.player.removeFromQueue(listOf(a))
             awaitQueue { q -> q.nextUp.none { it.uid == a.uid } }
             api.player.addToQueue(listOf(a.uri))
-            val added = awaitQueue { q -> q.queued.any { it.uri == a.uri } }?.queued?.lastOrNull { it.uri == a.uri } ?: return@queueMove
+            val added = awaitQueue { q ->
+                q.queued.any { it.uri == a.uri && (it.uid.isNullOrBlank() || it.uid !in existingUids) } ||
+                    q.queued.count { it.uri == a.uri } > existingUriCount
+            }?.queued?.let { list ->
+                list.lastOrNull { it.uri == a.uri && (it.uid.isNullOrBlank() || it.uid !in existingUids) }
+                    ?: list.lastOrNull { it.uri == a.uri }
+            } ?: return@queueMove
             // Queued at the end: moved to the place it was dropped (the front when no target).
             val t = target?.let(::apiItem) ?: first?.takeIf { it.uid != added.uid } ?: return@queueMove
             val placeAfter = if (target == null) false else after
             // Already there (dropped last in the queue): nothing to move.
-            if (api.player.queue.value?.let { placed(it, added.uri, t.uri, placeAfter) } == true) return@queueMove
+            if (api.player.queue.value?.let { placedItem(it, added, t, placeAfter) } == true) return@queueMove
             api.player.moveInQueue(added, t, placeAfter)
-            awaitQueue { placed(it, added.uri, t.uri, placeAfter) }
+            awaitQueue { placedItem(it, added, t, placeAfter) }
         }
     }
 

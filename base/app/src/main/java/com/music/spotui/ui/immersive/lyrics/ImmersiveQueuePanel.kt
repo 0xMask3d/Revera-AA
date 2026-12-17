@@ -490,8 +490,10 @@ fun ImmersiveQueuePanel(modifier: Modifier = Modifier, contentPadding: PaddingVa
                 onDispose { pin?.release() }
             }
             ReorderableItem(reorder, key = k, enabled = false, animateItemModifier = queueMotion()) { dragging ->
-                QueueEntry(row, removed, dragging, dimmed = reorder.isAnyItemDragging && !dragging,
-                    handle = Modifier.draggableHandle(onDragStarted = { onDragStarted(k) }, onDragStopped = { onDragStopped(k) }))
+                androidx.compose.runtime.key(row.item.uid.ifBlank { "${row.key}:${row.queued}" }) {
+                    QueueEntry(row, removed, dragging, dimmed = reorder.isAnyItemDragging && !dragging,
+                        handle = Modifier.draggableHandle(onDragStarted = { onDragStarted(k) }, onDragStopped = { onDragStopped(k) }))
+                }
             }
         }
         items(if (autoAt < 0) order else order.subList(0, autoAt), key = { it }) { k -> rowItem(k) }
@@ -600,10 +602,8 @@ private fun QueueEntry(row: QRow, removed: SnapshotStateList<String>, dragging: 
         if (value == SwipeToDismissBoxValue.EndToStart) {
             removed += row.key
             SongPlayer.removeFromQueue(item)
-            true
-        } else {
-            false
         }
+        false
     })
     // Carried: a light veil, and the other rows faded, so the titles it passes over do not read
     // through it (seen in a recording, 04/11 19:10). An opaque dark card instead looked like a box

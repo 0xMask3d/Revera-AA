@@ -363,8 +363,8 @@ object NativeAudio : app.myspoti.spotify.AccountAudio, app.myspoti.spotify.sync.
 
     private val queuedSteps = java.util.concurrent.atomic.AtomicInteger(0)
     private val lastNextTap = java.util.concurrent.atomic.AtomicLong(0)
-    // A burst on the phone can include a >220 ms gap even during continuous tapping.
-    private const val NEXT_QUIET_MS = 320L
+    // Coalesce rapid Next/Previous bursts without adding excessive lag on single taps.
+    private const val NEXT_QUIET_MS = 220L
     private const val NEXT_BATCH_MAX_MS = 2_000L
 
     private fun forwardQueue(queue: app.myspoti.api.Queue?): NativeEngine.ForwardQueue? {
@@ -375,7 +375,7 @@ object NativeAudio : app.myspoti.spotify.AccountAudio, app.myspoti.spotify.sync.
 
     private suspend fun collectSteps(): Int {
         val deadline = android.os.SystemClock.elapsedRealtime() + NEXT_BATCH_MAX_MS
-        while (queuedSteps.get() > 0) {
+        while (queuedSteps.get() != 0) {
             val now = android.os.SystemClock.elapsedRealtime()
             val wait = minOf(lastNextTap.get() + NEXT_QUIET_MS, deadline) - now
             if (wait <= 0) break
@@ -396,6 +396,7 @@ object NativeAudio : app.myspoti.spotify.AccountAudio, app.myspoti.spotify.sync.
 
     fun skipPrevQueued() {
         invalidateRecovery()
+        lastNextTap.set(android.os.SystemClock.elapsedRealtime())
         val cur = queuedSteps.get()
         if (cur > 0) {
             queuedSteps.decrementAndGet()
@@ -462,7 +463,7 @@ object NativeAudio : app.myspoti.spotify.AccountAudio, app.myspoti.spotify.sync.
                             log("next burst: no verified target for $delta steps, using normal Next")
                         }
                         repeat(delta) {
-                            if (coldStep || !on) return@repeat
+                            if (coldStep || !on || queuedSteps.get() < 0) return@repeat
                             commandAtMs = System.currentTimeMillis()
                             // A step that never answers (the engine hung, a lock held) used to keep
                             // this drain "running" for ever, so every later tap only queued: a skip

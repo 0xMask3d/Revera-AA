@@ -25,8 +25,10 @@ object HeadsetButtons {
 
     /** The keys the platform does not turn into a callback by itself. */
     fun commandOf(keyCode: Int): Command? = when (keyCode) {
-        KeyEvent.KEYCODE_MEDIA_SKIP_FORWARD, KeyEvent.KEYCODE_MEDIA_FAST_FORWARD -> Command.FAST_FORWARD
-        KeyEvent.KEYCODE_MEDIA_SKIP_BACKWARD, KeyEvent.KEYCODE_MEDIA_REWIND -> Command.REWIND
+        KeyEvent.KEYCODE_MEDIA_NEXT, KeyEvent.KEYCODE_MEDIA_SKIP_FORWARD -> Command.NEXT
+        KeyEvent.KEYCODE_MEDIA_PREVIOUS, KeyEvent.KEYCODE_MEDIA_SKIP_BACKWARD -> Command.PREVIOUS
+        KeyEvent.KEYCODE_MEDIA_FAST_FORWARD -> Command.FAST_FORWARD
+        KeyEvent.KEYCODE_MEDIA_REWIND -> Command.REWIND
         else -> null
     }
 

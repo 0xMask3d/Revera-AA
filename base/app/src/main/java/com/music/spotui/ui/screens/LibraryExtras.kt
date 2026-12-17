@@ -662,7 +662,9 @@ fun LibraryItemSheet(entry: LibraryEntry, onDismiss: () -> Unit, onChanged: () -
                 // A saved playlist or album: all its songs into another playlist of yours.
                 if (entry.uri.startsWith("spotify:playlist:") || entry.uri.startsWith("spotify:album:"))
                     SheetRow(Icons.AutoMirrored.Filled.PlaylistAdd, stringResource(R.string.context_menu_add_to_playlist)) { merging = true }
+                val ownPlaylist = entry.uri.startsWith("spotify:playlist:") && !removable(entry)
                 if (entry.isFolder) SheetRow(Icons.Outlined.Delete, stringResource(R.string.folder_delete)) { deleting = true }
+                if (ownPlaylist) SheetRow(Icons.Outlined.Delete, stringResource(R.string.local_delete_playlist)) { deleting = true }
                 // Someone else's playlist, an album, an artist or a show: out of the library from here,
                 // without opening it and relying on its heart (reported: a playlist listed with an
                 // empty heart could not be taken out).
@@ -685,9 +687,20 @@ fun LibraryItemSheet(entry: LibraryEntry, onDismiss: () -> Unit, onChanged: () -
     if (deleting) androidx.compose.material3.AlertDialog(
         onDismissRequest = { deleting = false },
         containerColor = SheetColor,
-        text = { Text(stringResource(R.string.folder_delete_confirm, entry.name), color = AppText) },
+        text = {
+            Text(
+                if (entry.isFolder) stringResource(R.string.folder_delete_confirm, entry.name)
+                else "${stringResource(R.string.local_delete_playlist)} "${entry.name}"?",
+                color = AppText,
+            )
+        },
         confirmButton = {
-            androidx.compose.material3.TextButton(onClick = { deleting = false; act(LibraryEdits.Remove(entry.uri)) { api.library.deleteFolder(entry.uri) } }) {
+            androidx.compose.material3.TextButton(onClick = {
+                deleting = false
+                act(LibraryEdits.Remove(entry.uri)) {
+                    if (entry.isFolder) api.library.deleteFolder(entry.uri) else api.playlists.delete(entry.uri)
+                }
+            }) {
                 Text(stringResource(R.string.actions_picker_delete), color = AppDestructive)
             }
         },

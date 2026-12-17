@@ -205,7 +205,7 @@ object LocalPlayer {
         )
         val enabledMode = androidx.media3.common.TrackSelectionParameters.AudioOffloadPreferences.AUDIO_OFFLOAD_MODE_ENABLED
         val currentMode = p.trackSelectionParameters.audioOffloadPreferences.audioOffloadMode
-        val on = LocalOffload.enabledForTrack(allowed, currentMode == enabledMode, p.playWhenReady, trackBoundary)
+        val on = false && LocalOffload.enabledForTrack(allowed, currentMode == enabledMode, p.playWhenReady, trackBoundary)
         val mode = if (on) enabledMode
             else androidx.media3.common.TrackSelectionParameters.AudioOffloadPreferences.AUDIO_OFFLOAD_MODE_DISABLED
         if (currentMode == mode) return
@@ -304,7 +304,7 @@ object LocalPlayer {
         // The queue grew or shrank: a queue of one song repeated loops it as repeat one does.
         override fun onTimelineChanged(timeline: androidx.media3.common.Timeline, reason: Int) = applyRepeat(p)
         override fun onIsPlayingChanged(isPlaying: Boolean) {
-            log("isPlaying $isPlaying at ${p.currentPosition} ms")
+            log("isPlaying $isPlaying at ${p.currentPosition} ms, vol=${p.volume}, sid=${p.audioSessionId}")
             if (isPlaying) errors.played()
             if (isPlaying) tick.run()
             // A station that plays on for a while has its reconnect tries back (see reconnectRadio).

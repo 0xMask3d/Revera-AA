@@ -33,11 +33,13 @@ class HeadsetButtonsTest {
     }
 
     @Test fun keycodes() {
-        assertEquals(Command.FAST_FORWARD, HeadsetButtons.commandOf(KeyEvent.KEYCODE_MEDIA_SKIP_FORWARD))
+        assertEquals(Command.NEXT, HeadsetButtons.commandOf(KeyEvent.KEYCODE_MEDIA_NEXT))
+        assertEquals(Command.NEXT, HeadsetButtons.commandOf(KeyEvent.KEYCODE_MEDIA_SKIP_FORWARD))
         assertEquals(Command.FAST_FORWARD, HeadsetButtons.commandOf(KeyEvent.KEYCODE_MEDIA_FAST_FORWARD))
-        assertEquals(Command.REWIND, HeadsetButtons.commandOf(KeyEvent.KEYCODE_MEDIA_SKIP_BACKWARD))
+        assertEquals(Command.PREVIOUS, HeadsetButtons.commandOf(KeyEvent.KEYCODE_MEDIA_PREVIOUS))
+        assertEquals(Command.PREVIOUS, HeadsetButtons.commandOf(KeyEvent.KEYCODE_MEDIA_SKIP_BACKWARD))
         assertEquals(Command.REWIND, HeadsetButtons.commandOf(KeyEvent.KEYCODE_MEDIA_REWIND))
-        assertNull(HeadsetButtons.commandOf(KeyEvent.KEYCODE_MEDIA_NEXT))
+        assertNull(HeadsetButtons.commandOf(KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE))
     }
 
     @Test fun logLines() {
