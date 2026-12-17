@@ -363,9 +363,9 @@ object NativeAudio : app.myspoti.spotify.AccountAudio, app.myspoti.spotify.sync.
 
     private val queuedSteps = java.util.concurrent.atomic.AtomicInteger(0)
     private val lastNextTap = java.util.concurrent.atomic.AtomicLong(0)
-    // Coalesce rapid Next/Previous bursts without adding excessive lag on single taps.
-    private const val NEXT_QUIET_MS = 220L
-    private const val NEXT_BATCH_MAX_MS = 2_000L
+    // Wait long enough (~420 ms) so rapid 3-4x taps coalesce into one jumpForward call.
+    private const val NEXT_QUIET_MS = 420L
+    private const val NEXT_BATCH_MAX_MS = 3_500L
 
     private fun forwardQueue(queue: app.myspoti.api.Queue?): NativeEngine.ForwardQueue? {
         val current = queue?.current ?: return null
@@ -482,7 +482,7 @@ object NativeAudio : app.myspoti.spotify.AccountAudio, app.myspoti.spotify.sync.
                         if (!coldStep) watchSkip(from, commandAtMs)
                     } else {
                         repeat(-delta) {
-                            if (coldStep || !on) return@repeat
+                            if (coldStep || !on || queuedSteps.get() > 0) return@repeat
                             commandAtMs = System.currentTimeMillis()
                             runCatching {
                                 withTimeout(STEP_TIMEOUT_MS) {

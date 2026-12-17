@@ -354,12 +354,6 @@ fun SettingsScreen(navController: NavController) {
                 checked = com.music.spotui.data.NewReleaseNotifier.on,
                 onChecked = { com.music.spotui.data.NewReleaseNotifier.setOn(ctx, it) },
             )
-            OptionRow(
-                label = stringResource(R.string.settings_local_files_shown),
-                detail = stringResource(R.string.settings_local_files_shown_detail),
-                checked = com.music.spotui.data.preferences.LocalFilesPref.shown,
-                onChecked = { com.music.spotui.data.preferences.LocalFilesPref.set(ctx, it) },
-            )
             // Live Radio: adds the pinned Library row under Local Files (see com.music.spotui.radio).
             OptionRow(
                 label = stringResource(R.string.live_radio_settings_title),

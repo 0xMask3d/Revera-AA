@@ -544,14 +544,6 @@ private fun LibraryPage(navController: NavController, back: () -> Unit) {
                     detail = stringResource(R.string.settings_release_notify_detail),
                 )
             }
-            row {
-                ImmersiveSwitchRow(
-                    stringResource(R.string.settings_local_files_shown),
-                    checked = com.music.spotui.data.preferences.LocalFilesPref.shown,
-                    onChecked = { com.music.spotui.data.preferences.LocalFilesPref.set(ctx, it) },
-                    detail = stringResource(R.string.settings_local_files_shown_detail),
-                )
-            }
             // Live Radio: adds the pinned Library row under Local Files (see com.music.spotui.radio).
             row {
                 ImmersiveSwitchRow(

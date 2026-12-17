@@ -438,7 +438,7 @@ object ImmersiveChromePref {
 /** Contained cover size and the separate full-screen mode. Keeps the last chosen geometry. */
 object ImmersivePlayerCoverPref {
     private const val SIZE = "immersive_player_cover_scale"
-    private const val FULLSCREEN = "immersive_player_cover_fullscreen_v2"
+    private const val FULLSCREEN = "immersive_player_cover_fullscreen_v3"
     private const val LEGACY_SIZE = "immersive_player_cover_size"
     private val store get() = prefs(com.music.spotui.di.Graph.app)
     var size by androidx.compose.runtime.mutableStateOf(
@@ -446,8 +446,7 @@ object ImmersivePlayerCoverPref {
     )
         private set
     var fullScreen by androidx.compose.runtime.mutableStateOf(
-        store.getBoolean(FULLSCREEN, if (store.contains(LEGACY_SIZE)) store.getFloat(LEGACY_SIZE, 0f) >= 1f
-            else store.getBoolean("immersive_player_fullscreen_cover", true))
+        store.getBoolean(FULLSCREEN, false)
     )
         private set
 
@@ -515,7 +514,7 @@ object PlayerModesPref {
  */
 object PlayerVolumePref {
     private const val KEY = "immersive_player_volume"
-    var on by androidx.compose.runtime.mutableStateOf(prefs(com.music.spotui.di.Graph.app).getBoolean(KEY, true))
+    var on by androidx.compose.runtime.mutableStateOf(prefs(com.music.spotui.di.Graph.app).getBoolean(KEY, false))
         private set
 
     fun set(c: Context, value: Boolean) {

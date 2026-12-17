@@ -731,11 +731,14 @@ fun ImmersivePlayer(
                 sidePane = sidePane,
             ) else {
                 val statusTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
-                // Interpolate the expanded cover; every size collapses to the same queue/lyrics thumbnail.
-                val coverSize = com.music.spotui.data.preferences.PlayerCoverSizing.expansion(
-                    com.music.spotui.data.preferences.ImmersivePlayerCoverPref.size,
-                    com.music.spotui.data.preferences.ImmersivePlayerCoverPref.fullScreen, window.large)
-                val heroMode = coverSize > 0f
+                // Default to Auris-style framed square cover (0f); tap artwork to toggle full-bleed hero (1f).
+                val isFullBleedCover = com.music.spotui.data.preferences.ImmersivePlayerCoverPref.fullScreen && !window.large
+                val coverSize by animateFloatAsState(
+                    targetValue = if (isFullBleedCover) 1f else 0f,
+                    animationSpec = tween(PANEL_TRAVEL_MS, easing = FastOutSlowInEasing),
+                    label = "playerCoverMode",
+                )
+                val heroMode = coverSize > 0.01f
                 Box(Modifier.fillMaxSize()) {
                 Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
                 Box(Modifier.fillMaxWidth().zIndex(2f)) {
@@ -797,9 +800,10 @@ fun ImmersivePlayer(
                             }
                             .onSizeChanged { if (panel == Panel.NONE && it.width > 0) coverSwipe.spanPx = it.width + activeGapPx }
                             .graphicsLayer {
-                                val corner = 8.dp * (1f - coverSize * (1f - p()))
+                                val framedCorner = lerp(14.dp, 8.dp, p())
+                                val corner = framedCorner * (1f - coverSize * (1f - p()))
                                 shape = RoundedCornerShape(corner)
-                                clip = true
+                                clip = heroMode || p() > 0.01f
                                 compositingStrategy = if (heroMode && p() < 0.995f) CompositingStrategy.Offscreen else CompositingStrategy.Auto
                             }
                             .drawWithContent {
@@ -828,7 +832,15 @@ fun ImmersivePlayer(
                                 nextCoverUrl = nextCoverUrl,
                             )
                             .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {
-                                if (panel != Panel.NONE) panel = Panel.NONE
+                                if (panel != Panel.NONE) {
+                                    panel = Panel.NONE
+                                } else if (!window.large) {
+                                    com.music.spotui.di.Haptics.click()
+                                    com.music.spotui.data.preferences.ImmersivePlayerCoverPref.setFullScreen(
+                                        context,
+                                        !com.music.spotui.data.preferences.ImmersivePlayerCoverPref.fullScreen,
+                                    )
+                                }
                             },
                     ) {
                         val peekUrl = coverSwipe.incomingCoverUrl
@@ -852,8 +864,8 @@ fun ImmersivePlayer(
                                         scaleY = baseScale
                                         alpha = (if (heroMode) 0.55f + 0.45f * progress else 0.35f + 0.65f * progress) * (1f - opened) * (1f - p())
                                         if (!heroMode) {
-                                            shadowElevation = 8.dp.toPx() * progress * (1f - p()) * (1f - opened)
-                                            shape = ArtCorner
+                                            shadowElevation = 12.dp.toPx() * progress * (1f - p()) * (1f - opened)
+                                            shape = RoundedCornerShape(lerp(14.dp, 8.dp, p()))
                                             clip = true
                                         }
                                     }
@@ -893,8 +905,8 @@ fun ImmersivePlayer(
                                     scaleY = scale
                                     alpha = (1f - opened) * (1f - 0.18f * dragFrac) * coverSwipe.enterAlpha.value
                                     if (!heroMode) {
-                                        shadowElevation = 10.dp.toPx() * (1f - p()) * (1f - opened)
-                                        shape = ArtCorner
+                                        shadowElevation = 14.dp.toPx() * (1f - p()) * (1f - opened)
+                                        shape = RoundedCornerShape(lerp(14.dp, 8.dp, p()))
                                         clip = true
                                     }
                                 }
