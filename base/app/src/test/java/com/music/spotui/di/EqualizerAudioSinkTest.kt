@@ -116,7 +116,7 @@ class EqualizerAudioSinkTest {
             player.play()
             val deadline = System.nanoTime() + 10_000_000_000L
             while (pcm.sumOf { it.size } < samples.size * 2 && System.nanoTime() < deadline) {
-                shadowOf(Looper.getMainLooper()).idle()
+                shadowOf(Looper.getMainLooper()).idleFor(10, java.util.concurrent.TimeUnit.MILLISECONDS)
                 player.playerError?.let { throw it }
                 if (player.playbackState == Player.STATE_ENDED) break
                 Thread.sleep(5)
