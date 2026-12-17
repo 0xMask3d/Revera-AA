@@ -186,9 +186,9 @@ Two looks, switched in Settings, Display.
 
 **Classic**
 
-| Home | Player | Artist | Album |
-|:---:|:---:|:---:|:---:|
-| <img src="docs/screenshots/home.jpg" width="200" alt="Classic home"> | <img src="docs/screenshots/player.jpg" width="200" alt="Classic player"> | <img src="docs/screenshots/artist.jpg" width="200" alt="Artist"> | <img src="docs/screenshots/album.jpg" width="200" alt="Album"> |
+| Home | Player |
+|:---:|:---:|
+| <img src="docs/screenshots/home.jpg" width="200" alt="Classic home"> | <img src="docs/screenshots/player.jpg" width="200" alt="Classic player"> |
 
 ## Questions
 
