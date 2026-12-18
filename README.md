@@ -60,7 +60,7 @@
 > 3. Tap the **three dots menu (top right) > Developer settings**.
 > 4. Turn on **Unknown sources**, then reconnect your phone to your car.
 
-## Safety & Privacy (Plain English)
+## Safety & Privacy
 
 * **100% open source:** Every line of code is publicly visible right here on GitHub for anyone to inspect.
 * **Built automatically on GitHub servers:** Every official release APK is compiled and signed automatically by GitHub Actions directly from this public code rather than privately on a random computer.
