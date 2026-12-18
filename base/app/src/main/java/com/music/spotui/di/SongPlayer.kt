@@ -288,10 +288,20 @@ object SongPlayer {
         bufferingState.value = true
     }
 
+    private val carQueuePublishRunnable = Runnable {
+        publishCarQueue(_queue.value, _nowPlaying.value.contextName, carFallbackSongs.value)
+    }
+
+    private fun scheduleCarQueuePublish() {
+        main.removeCallbacks(carQueuePublishRunnable)
+        main.postDelayed(carQueuePublishRunnable, CAR_QUEUE_SETTLE_MS)
+    }
+
     internal fun setCarFallbackSongs(contextUri: String, songs: List<SongsModel>) {
         if (contextUri.isBlank() || songs.isEmpty()) return
         carFallbackSetAt = SystemClock.elapsedRealtime()
         carFallbackSongs.value = contextUri to songs
+        scheduleCarQueuePublish()
     }
 
     internal fun populateCarQueueForPlaylist(contextUri: String) {
@@ -448,9 +458,8 @@ object SongPlayer {
         // Android Auto's queue follows the one on screen (Spotify's or the local player's), sent
         // only when it changes: the position reports never reach it.
         scope.launch {
-            androidx.compose.runtime.snapshotFlow { Pair(Triple(_queue.value, _nowPlaying.value.contextName, carFallbackSongs.value), Pair(_nowPlaying.value.uri, _nowPlaying.value.contextUri)) }.collectLatest { (triple, _) -> val (q, name, fallback) = triple
-                kotlinx.coroutines.delay(CAR_QUEUE_SETTLE_MS)
-                publishCarQueue(q, name, fallback)
+            androidx.compose.runtime.snapshotFlow { Pair(Triple(_queue.value, _nowPlaying.value.contextName, carFallbackSongs.value), Pair(_nowPlaying.value.uri, _nowPlaying.value.contextUri)) }.collectLatest {
+                scheduleCarQueuePublish()
             }
         }
         scope.launch {
@@ -734,6 +743,7 @@ object SongPlayer {
                 current = rest.first(),
                 nextUp = rest.drop(1).map { QueueItem(it, if (uri.startsWith("ytmusic:")) it.url.removePrefix("catalog:") else SPOTIFY_TRACK_PREFIX + it.spotifyTrackId, "", "") },
             )
+            scheduleCarQueuePublish()
         }
     }
 
@@ -1242,6 +1252,9 @@ object SongPlayer {
             prev = s.previous?.let(::songOf),
             next = s.next?.let(::songOf),
         )
+        if (trackChanged || currentContextUri != prevContextUri || s.contextName.orEmpty() != prevNow.contextName) {
+            scheduleCarQueuePublish()
+        }
         // Started or moved on without Myspoti asking (another device, a transfer back here): the
         // listen sync sends it back through the extensions. After this state's own follow-ups.
         val moved = trackChanged || (!wasPlaying && playing)
@@ -1495,6 +1508,7 @@ object SongPlayer {
             nextUp = nextUpItems,
         )
         saveSpotifyQueue()
+        scheduleCarQueuePublish()
     }
 
     /** The page's queue from the song [id] on, for the saved session (see [saveLastTrack]). */
@@ -1588,7 +1602,7 @@ object SongPlayer {
         carQueueCtx = activeCtx.ifBlank { fb?.first.orEmpty() }
         fun entry(id: Long, s: SongsModel) = app.myspoti.host.android.QueueEntry(id, s.title, s.singer, carArtUri(s))
         val entries = listOfNotNull(activeSong?.let { entry(0L, it) }) + rows.mapIndexed { i, item -> entry(i + 1L, item.song) }
-        val fallbackTitle = fb?.first?.let(::knownContextName).orEmpty()
+        val fallbackTitle = knownContextName(activeCtx).ifBlank { fb?.first?.let(::knownContextName).orEmpty() }
         PlaybackService.updateQueue(
             title = contextName.ifBlank { fallbackTitle }.ifBlank { Graph.app.getString(app.myspoti.engine.R.string.next_up) },
             items = entries,
@@ -1964,6 +1978,7 @@ object SongPlayer {
             lastCarQueueFetchCtx = fallbackCtx
             populateCarQueueForPlaylist(fallbackCtx)
         }
+        scheduleCarQueuePublish()
         val spoken = song.startsWith("episode:") || song.startsWith("chapter:")
         val routedId = if (spoken) null else spotifyTrackIdForPlayback(song)
         if (_activeDevice.value == null && askExtensions && com.music.spotui.extensions.AudioRoute.asks(routedId, com.music.spotui.extensions.Extensions.hasAudioSource())) {
@@ -4675,6 +4690,7 @@ object SongPlayer {
         if (YtmWebPlayback.active) { YtmWebPlayback.clearQueued(); return }
         if (LocalPlayer.active.value) { LocalPlayer.clearQueued(); return }
         _queue.value = _queue.value.copy(queued = emptyList())
+        scheduleCarQueuePublish()
         command { api.player.clearQueue() }
     }
 
@@ -4969,8 +4985,10 @@ object SongPlayer {
             // From the list, its song radio, or the songs the user queued (as Spotify's player says).
             val shown = NowPlaying(uri = uri, contextUri = LocalPlayer.contextUri, contextName = LocalPlayer.contextName,
                 provider = if (LocalPlayer.fromQueue()) "queue" else "")
-            if (_nowPlaying.value.let { it.uri != uri || it.contextUri != shown.contextUri || it.contextName != shown.contextName || it.provider != shown.provider })
+            if (_nowPlaying.value.let { it.uri != uri || it.contextUri != shown.contextUri || it.contextName != shown.contextName || it.provider != shown.provider }) {
                 _nowPlaying.value = shown
+                scheduleCarQueuePublish()
+            }
             val song = localSong(t, dur)
             val likeUri = localSpotifyUri(t)
             val liked = if (likeUri?.startsWith("ytmusic:") == true) YtmRuntime.account.actions.ratings.value[likeUri] == app.myspoti.ytmusic.YtmActions.Rating.LIKE
