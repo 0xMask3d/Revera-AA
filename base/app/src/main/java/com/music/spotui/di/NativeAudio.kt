@@ -518,8 +518,14 @@ object NativeAudio : app.myspoti.spotify.AccountAudio, app.myspoti.spotify.sync.
      * and if that does not move it either, the engine is left aside and the page plays the song.
      * Any later command, a pause, or a song with nothing after it ends the watch.
      */
+    private val nativeRadioLock = Any()
     private var lastNativeRadioSeed = ""
     private var lastNativeRadioAt = 0L
+
+    private fun claimNativeRadio(seed: String, now: Long): Boolean = synchronized(nativeRadioLock) {
+        if (seed == lastNativeRadioSeed && now - lastNativeRadioAt < 8_000L) false
+        else { lastNativeRadioSeed = seed; lastNativeRadioAt = now; true }
+    }
 
     private fun startNativeSongRadio(seedUri: String?, fallbackContextUri: String? = null): Boolean {
         val seed = seedUri?.takeIf { it.startsWith("spotify:track:") } ?: return false
@@ -527,9 +533,7 @@ object NativeAudio : app.myspoti.spotify.AccountAudio, app.myspoti.spotify.sync.
         if (com.music.spotui.data.DataSaver.active) return false
         if (SongPlayer.repeatMode.value != LocalRepeat.OFF) return false
         val now = System.currentTimeMillis()
-        if (seed == lastNativeRadioSeed && now - lastNativeRadioAt < 8_000L) return true
-        lastNativeRadioSeed = seed
-        lastNativeRadioAt = now
+        if (!claimNativeRadio(seed, now)) return true
         val e = engine ?: return false
         scope.launch {
             runCatching {
@@ -860,13 +864,17 @@ object NativeAudio : app.myspoti.spotify.AccountAudio, app.myspoti.spotify.sync.
                 }
                 if (ev is EngineEvent.ContextEnded && com.music.spotui.data.preferences.AutoplayPref.on) {
                     val seed = ev.uri
+                    val endedAt = System.currentTimeMillis()
+                    if (!claimNativeRadio(seed, endedAt)) {
+                        log("autoplay: ContextEnded skipped for $seed (radio already started)")
+                        return@collect
+                    }
                     scope.launch {
                         runCatching {
                             // The song comes with the event: a dealer frame at the end of the
                             // context can clear "now" before this runs (another device taking
                             // playback), which used to skip autoplay and leave the app on its
                             // last song. Only a different song already playing here cancels it.
-                            val endedAt = System.currentTimeMillis()
                             fun stillOnEndedSong(): Boolean {
                                 if (engine !== e || lastPauseAt > endedAt) return false
                                 val cur = e.now.value ?: return true

@@ -265,6 +265,7 @@ object SongPlayer {
     /** The rows the car's queue was last given, after the current song: the row with id n is carQueue[n - 1]. */
     private const val CONTEXT_FALLBACK_PROVIDER = "context_fallback"
     private var carQueue: List<QueueItem> = emptyList()
+    @Volatile private var carQueueCtx: String = ""
     private val carFallbackSongs = mutableStateOf<Pair<String, List<SongsModel>>?>(null)
     @Volatile private var carFallbackSetAt = 0L
     @Volatile private var lastCarQueueFetchCtx = ""
@@ -296,13 +297,22 @@ object SongPlayer {
     internal fun populateCarQueueForPlaylist(contextUri: String) {
         if (!contextUri.startsWith("spotify:playlist:")) return
         scope.launch {
-            val loaded = AutoBrowser.loadPlaylistForCarQueue(contextUri) ?: return@launch
-            main.post {
-                registerContextName(contextUri, loaded.first)
-                setCarFallbackSongs(contextUri, loaded.second)
+            val loaded = AutoBrowser.loadPlaylistForCarQueue(contextUri)
+            if (loaded != null) {
+                main.post {
+                    registerContextName(contextUri, loaded.first)
+                    val active = _nowPlaying.value.contextUri.ifBlank { currentContextUri }
+                    if (active.isNotBlank() && active != contextUri) return@post
+                    setCarFallbackSongs(contextUri, loaded.second)
+                }
+            } else {
+                main.post { if (lastCarQueueFetchCtx == contextUri) lastCarQueueFetchCtx = "" }
             }
             kotlinx.coroutines.delay(1_200L)
-            if (MyspotiRuntime.spotify.ready.value) runCatching { MyspotiRuntime.spotify.player.readQueue() }
+            val activeNow = _nowPlaying.value.contextUri.ifBlank { currentContextUri }
+            if (activeNow == contextUri && MyspotiRuntime.spotify.ready.value) {
+                runCatching { MyspotiRuntime.spotify.player.readQueue() }
+            }
         }
     }
 
@@ -787,7 +797,7 @@ object SongPlayer {
         fallbackRest = null; webSpotifyDue = null; webSpotifyFallback = false
         fallbackWatch?.cancel(); fallbackWatch = null
         pendingSkip = 0; pendingSkips = 0; skipShownSeq++
-        carQueue = emptyList()
+        carQueue = emptyList(); carQueueCtx = ""; lastCarQueueFetchCtx = ""
         carFallbackSongs.value = null
         soundStalled = false
         _repeatMode.value = LocalRepeat.OFF
@@ -820,7 +830,7 @@ object SongPlayer {
         currentTrackId = ""; currentContextUri = ""
         contextRegistry.clear(); contextRows.clear(); contextNames.clear(); library.clear()
         synchronized(wantedSaved) { wantedSaved.clear() }
-        _queue.value = EngineQueue(); apiQueue = null; restoredQueuePending = false; _nowPlaying.value = NowPlaying(); carFallbackSongs.value = null
+        _queue.value = EngineQueue(); apiQueue = null; restoredQueuePending = false; _nowPlaying.value = NowPlaying(); carQueue = emptyList(); carQueueCtx = ""; lastCarQueueFetchCtx = ""; carFallbackSongs.value = null
         lastTrackPrefs().edit().clear().apply(); savedLast = ""; resumeWhenReady = false
         savedSource = com.music.spotui.data.preferences.LastSession.SOURCE_SPOTIFY; savedAtMs = 0L; restoredLocal = false
         _activeDevice.value = null; if (MyspotiRuntime.isStarted) MyspotiRuntime.spotify.player.remoteControl = false; _sleepEndsAt.value = null; sleepFade?.cancel(); main.removeCallbacks(sleepFadeRunnable); sleepTrackId = null; spotifyFallbackId = null
@@ -1201,7 +1211,19 @@ object SongPlayer {
             return
         }
         if (item != null && trackChanged && playing && !adState.value && uri.startsWith(SPOTIFY_TRACK_PREFIX)) skipHidden(id, uri)
+        val prevContextUri = currentContextUri
         currentContextUri = s.contextUri.orEmpty()
+        if (currentContextUri.isNotBlank() && (currentContextUri != prevContextUri || (trackChanged && apiQueue == null))) {
+            if (carFallbackSongs.value?.first != currentContextUri) carFallbackSongs.value = null
+            if (lastCarQueueFetchCtx != currentContextUri) lastCarQueueFetchCtx = ""
+            if (apiQueue != null && apiQueue?.current?.uri != uri) {
+                apiQueue = null
+                _queue.value = EngineQueue()
+            }
+            if (MyspotiRuntime.spotify.ready.value) {
+                scope.launch { runCatching { MyspotiRuntime.spotify.player.readQueue() } }
+            }
+        }
         if (currentContextUri.startsWith("spotify:playlist:") &&
             carFallbackSongs.value?.first != currentContextUri &&
             lastCarQueueFetchCtx != currentContextUri) {
@@ -1521,11 +1543,14 @@ object SongPlayer {
         val activeId = trackIdOf(activeUri)
         val fallbackMatchesTrack = fallback != null && activeId.isNotBlank() &&
             fallback.second.any { it.spotifyTrackId == activeId || it.url == activeUri }
-        val fallbackFresh = SystemClock.elapsedRealtime() - carFallbackSetAt < 15_000L
-        val fb = if (fallback != null && activeCtx.isNotBlank() && activeCtx != fallback.first && !fallbackMatchesTrack && !fallbackFresh) {
+        val fallbackFresh = activeCtx.isBlank() && SystemClock.elapsedRealtime() - carFallbackSetAt < 15_000L
+        val fb = if (fallback != null && activeCtx.isNotBlank() && activeCtx != fallback.first && !fallbackFresh) {
             carFallbackSongs.value = null; null
+        } else if (fallback != null && activeCtx.isBlank() && !fallbackMatchesTrack && !fallbackFresh) {
+            null
         } else fallback
-        val queueStale = activeId.isNotBlank() && qCurId.isNotBlank() && qCurId != activeId
+        val contextChanged = activeCtx.isNotBlank() && carQueueCtx.isNotBlank() && activeCtx != carQueueCtx
+        val queueStale = (activeId.isNotBlank() && qCurId.isNotBlank() && qCurId != activeId) || (contextChanged && qCurId != activeId)
         val engineRows = if (queueStale) emptyList() else (q.queued + q.nextUp).take(CAR_QUEUE_MAX)
         val fallbackRows = if (engineRows.isEmpty() && fb != null && fb.second.isNotEmpty()) {
             val cur = q.current?.takeIf { !queueStale }
@@ -1545,11 +1570,22 @@ object SongPlayer {
             }
         } else emptyList()
         val rows = if (engineRows.isNotEmpty()) engineRows else fallbackRows
-        if (queueStale && rows.isEmpty() && carQueue.isNotEmpty()) return
+        if (queueStale && !contextChanged && rows.isEmpty() && carQueue.isNotEmpty()) return
+        val liveFallbackSong = boundState?.takeIf {
+            activeId.isNotBlank() && currentTrackId == activeId && it.title.value.isNotBlank()
+        }?.let { st ->
+            SongsModel(
+                id = songIdFor(activeId, activeUri), title = st.title.value, album = st.album.value,
+                singer = st.singer.value, coverUri = st.coverUri.value, url = activeUri,
+                durationMs = durationMs.toInt(), spotifyTrackId = activeId,
+            )
+        }
         val activeSong = (if (queueStale) null else q.current)
             ?: fb?.second?.firstOrNull { activeId.isNotBlank() && (it.spotifyTrackId == activeId || it.url == activeUri) }
             ?: fb?.second?.firstOrNull()?.takeIf { fallbackRows.isNotEmpty() }
+            ?: liveFallbackSong
         carQueue = rows
+        carQueueCtx = activeCtx.ifBlank { fb?.first.orEmpty() }
         fun entry(id: Long, s: SongsModel) = app.myspoti.host.android.QueueEntry(id, s.title, s.singer, carArtUri(s))
         val entries = listOfNotNull(activeSong?.let { entry(0L, it) }) + rows.mapIndexed { i, item -> entry(i + 1L, item.song) }
         val fallbackTitle = fb?.first?.let(::knownContextName).orEmpty()
@@ -1894,8 +1930,23 @@ object SongPlayer {
         // A song of another provider (the catalog's): played as its Spotify recording once found, alone.
         if (song.startsWith(com.music.spotui.data.catalog.CatalogRuntime.PLAY_PREFIX)) { playCatalogSong(song, context, askExtensions); return }
         val fallbackCtx = if (alone) null else contextUri ?: contextRegistry[song]
-        if (!fallbackCtx.isNullOrBlank() && fallbackCtx != currentContextUri) {
+        val targetCtx = fallbackCtx.orEmpty()
+        if (alone || targetCtx != currentContextUri) {
             _queue.value = EngineQueue()
+            apiQueue = null
+            carQueue = emptyList()
+            carQueueCtx = ""
+            lastCarQueueFetchCtx = ""
+            currentContextUri = targetCtx
+            val newName = targetCtx.takeIf { it.isNotBlank() }?.let(::knownContextName).orEmpty()
+            _nowPlaying.value = _nowPlaying.value.copy(contextUri = targetCtx, contextName = newName)
+            main.post {
+                PlaybackService.updateQueue(
+                    title = newName.ifBlank { Graph.app.getString(app.myspoti.engine.R.string.next_up) },
+                    items = emptyList(),
+                    activeId = null,
+                )
+            }
         }
         radioTransitionUntil = 0L
         radioTransitionCtx = ""
@@ -1908,6 +1959,10 @@ object SongPlayer {
             }
             !alone && !fallbackCtx.isNullOrBlank() && carFallbackSongs.value?.first == fallbackCtx -> carFallbackSongs.value
             else -> null
+        }
+        if (!alone && fallbackCtx != null && fallbackCtx.startsWith("spotify:playlist:") && carFallbackSongs.value?.first != fallbackCtx) {
+            lastCarQueueFetchCtx = fallbackCtx
+            populateCarQueueForPlaylist(fallbackCtx)
         }
         val spoken = song.startsWith("episode:") || song.startsWith("chapter:")
         val routedId = if (spoken) null else spotifyTrackIdForPlayback(song)

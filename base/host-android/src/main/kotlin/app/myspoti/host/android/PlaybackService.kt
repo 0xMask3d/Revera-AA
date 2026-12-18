@@ -469,6 +469,7 @@ class PlaybackService : MediaBrowserServiceCompat() {
 
     /** The pushed queue ([updateQueue]) to the session; the row now playing is marked in the playback state. */
     private fun applyQueue() {
+        AppLog.d("car queue: title=${queueTitle.orEmpty()} size=${queue.size} active=$activeQueueId")
         session.setQueueTitle(queueTitle)
         session.setQueue(queue.map { e ->
             MediaSessionCompat.QueueItem(MediaDescriptionCompat.Builder()
