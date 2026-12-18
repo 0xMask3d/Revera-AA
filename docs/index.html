@@ -232,13 +232,13 @@
     function renderCars(){
       if(!ALL.length)return;
       const raw=flt.value.trim(),toks=raw.toLowerCase().split(/\s+/).filter(Boolean);
-      const list=toks.length?ALL.filter(c=>{const h=(c[0]+' '+c[1]+' '+(c[2]?'confirmed working':'aa supported')).toLowerCase();return toks.every(t=>h.includes(t));}):(showAll?ALL:CONFIRMED);
+      const list=toks.length?ALL.filter(c=>{const h=(c[0]+' '+c[1]+' '+(c[2]?'confirmed working':'revera-aa supported aa supported')).toLowerCase();return toks.every(t=>h.includes(t));}):(showAll?ALL:CONFIRMED);
       const cap=toks.length?Math.max(limit,80):(showAll?limit:CONFIRMED.length);
       const vis=list.slice(0,cap);
       if(!vis.length){
         tb.innerHTML='<tr><td colspan="3" class="car-empty">No exact match for <strong>'+esc(raw)+'</strong> &mdash; if your car or stereo supports Android Auto, Revera AA works with it. <a href="https://github.com/hunter-pkg/Revera-AA/issues/new?template=car_compatibility.yml">Submit your model &rarr;</a></td></tr>';
       }else{
-        tb.innerHTML=vis.map(c=>'<tr><td><strong>'+esc(c[0])+'</strong></td><td>'+esc(c[1])+'</td><td><span class="'+(c[2]?'badge-yes':'badge-aa')+'">'+(c[2]?'Confirmed Working':'AA Supported')+'</span></td></tr>').join('');
+        tb.innerHTML=vis.map(c=>'<tr><td><strong>'+esc(c[0])+'</strong></td><td>'+esc(c[1])+'</td><td><span class="'+(c[2]?'badge-yes':'badge-aa')+'">'+(c[2]?'Confirmed Working':'Revera-AA Supported')+'</span></td></tr>').join('');
       }
       meta.innerHTML=toks.length?('Found <strong>'+list.length+'</strong> matching '+(list.length===1?'entry':'entries')+' across '+ALL.length+' models'):(showAll?('Showing '+vis.length+' of '+ALL.length+' Android Auto cars, motorcycles &amp; stereos'):('Showing '+CONFIRMED.length+' confirmed models &middot; Search all '+ALL.length+' Android Auto cars &amp; stereos'));
       more.innerHTML='';
