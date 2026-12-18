@@ -8,6 +8,7 @@
   <link rel="canonical" href="https://hunter-pkg.github.io/Revera-AA/">
   <meta property="og:title" content="Revera-AA | Android Auto Music Player">
   <meta property="og:description" content="Ad free Spotify and YouTube Music player for Android and Android Auto with full Gemini voice support.">
+  <meta property="og:image" content="https://hunter-pkg.github.io/Revera-AA/screenshots/aa_now_playing.jpg">
   <meta property="og:url" content="https://hunter-pkg.github.io/Revera-AA/">
   <meta property="og:type" content="website">
   <meta name="google-site-verification" content="pnmMSyKWqJTLvLbHtkc_Jiw1Kico-46sbuRnJBv9Lfo" />
@@ -22,6 +23,7 @@
   "url": "https://hunter-pkg.github.io/Revera-AA/",
   "downloadUrl": "https://github.com/hunter-pkg/Revera-AA/releases/latest/download/Revera-ARMv8.apk",
   "codeRepository": "https://github.com/hunter-pkg/Revera-AA",
+  "screenshot": "https://hunter-pkg.github.io/Revera-AA/screenshots/aa_now_playing.jpg",
   "offers": {
     "@type": "Offer",
     "price": "0",
@@ -31,43 +33,109 @@
 }
   </script>
   <style>
-    body { font-family: system-ui, sans-serif; background: #0f1115; color: #f3f4f6; margin: 0; padding: 32px 20px; line-height: 1.6; }
-    main { max-width: 760px; margin: 0 auto; }
-    h1 { font-size: 2rem; margin-bottom: 8px; }
-    h2 { margin-top: 28px; }
-    .btn { display: inline-block; padding: 12px 18px; border-radius: 8px; text-decoration: none; font-weight: 600; margin: 6px 8px 6px 0; }
+    body { font-family: system-ui, sans-serif; background: #0f1115; color: #f3f4f6; margin: 0; padding: 28px 18px 48px; line-height: 1.6; }
+    main { max-width: 860px; margin: 0 auto; }
+    h1 { font-size: 2.1rem; margin: 0 0 8px; }
+    h2 { margin: 32px 0 12px; font-size: 1.35rem; }
+    .btn { display: inline-block; padding: 12px 18px; border-radius: 10px; text-decoration: none; font-weight: 600; margin: 6px 8px 6px 0; }
     .green { background: #1db954; color: #0b0d10; }
     .purple { background: #8b5cf6; color: #ffffff; }
     .dark { background: #232733; color: #ffffff; }
+    .muted { color: #9ca3af; font-size: 0.92rem; }
+    .hero { width: 100%; border-radius: 14px; margin: 14px 0; display: block; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; margin: 12px 0; }
+    .grid img { width: 100%; border-radius: 12px; display: block; }
+    table { width: 100%; border-collapse: collapse; margin: 14px 0; font-size: 0.94rem; }
+    th, td { border: 1px solid #262b36; padding: 10px 12px; text-align: left; }
+    th { background: #171a22; }
+    .wrap { overflow-x: auto; }
     ul, ol { padding-left: 20px; }
     code { background: #1c2029; padding: 2px 6px; border-radius: 4px; }
+    a { color: #4ade80; }
+    .btn { color: inherit; }
+    .btn.green { color: #0b0d10; }
+    .btn.purple, .btn.dark { color: #ffffff; }
   </style>
 </head>
 <body>
   <main>
     <h1>Revera-AA</h1>
-    <p>Open source, ad free Spotify and YouTube Music client built for Android phones and <strong>Android Auto</strong> with full <strong>Gemini voice support</strong>.</p>
+    <p>Open source, 100% ad free Spotify and YouTube Music player built for Android phones and <strong>Android Auto</strong> with full <strong>Gemini voice support</strong>.</p>
     <p>
-      <a class="btn green" href="https://github.com/hunter-pkg/Revera-AA/releases/latest/download/Revera-ARMv8.apk">Download APK (ARMv8)</a>
+      <a class="btn green" href="https://github.com/hunter-pkg/Revera-AA/releases/latest/download/Revera-ARMv8.apk">Download for Almost All Phones (ARMv8)</a>
       <a class="btn purple" href="https://apps.obtainium.imranr.dev/redirect?r=obtainium://app/%7B%22id%22%3A%22app.revera.aa%22%2C%22url%22%3A%22https%3A%2F%2Fgithub.com%2Fhunter-pkg%2FRevera-AA%22%2C%22author%22%3A%22hunter-pkg%22%2C%22name%22%3A%22Revera%20AA%22%7D">Get it on Obtainium</a>
-      <a class="btn dark" href="https://github.com/hunter-pkg/Revera-AA">GitHub Repository</a>
-      <a class="btn dark" href="https://github.com/hunter-pkg/Revera-AA/releases">All Releases (ARMv7 / ARMv8)</a>
+      <a class="btn dark" href="https://github.com/hunter-pkg/Revera-AA">View on GitHub</a>
     </p>
-    <h2>Features</h2>
-    <ul>
-      <li>100% ad free playback using your free Spotify account or YouTube Music</li>
-      <li>Full Gemini and Google Assistant hands free voice commands while driving</li>
-      <li>Android Auto controls for Like, Shuffle, Repeat, Song Radio, and Live Play Queue</li>
-      <li>Fast search, prewarmed DRM startup, instant skip response, and automatic update alerts</li>
-      <li>Installs side by side with official Spotify under package ID <code>app.revera.aa</code></li>
-    </ul>
+    <p class="muted">Older 32 bit phone? <a href="https://github.com/hunter-pkg/Revera-AA/releases/latest/download/Revera-ARMv7.apk">Download ARMv7 APK</a> &middot; <a href="https://github.com/hunter-pkg/Revera-AA/releases">All Releases &amp; TV APK</a></p>
+
+    <h2>Android Auto in Action</h2>
+    <img class="hero" src="screenshots/aa_now_playing.jpg" alt="Revera AA Android Auto Now Playing Screen">
+    <div class="grid">
+      <img src="screenshots/aa_home.jpg" alt="Revera AA Android Auto Home Screen">
+      <img src="screenshots/aa_library.jpg" alt="Revera AA Android Auto Library Screen">
+    </div>
+
+    <h2>Quick Comparison</h2>
+    <div class="wrap">
+      <table>
+        <thead>
+          <tr><th>Feature</th><th>Spotify Free</th><th>Upstream Revera</th><th>Revera AA</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>100% Ad Free &amp; No Popups</td><td>No</td><td>Partial</td><td><strong>Yes</strong></td></tr>
+          <tr><td>Gemini &amp; Assistant Car Voice Control</td><td>Yes</td><td>Basic</td><td><strong>Full Support</strong></td></tr>
+          <tr><td>Car Like, Shuffle, Song Radio &amp; Repeat</td><td>Limited</td><td>Basic</td><td><strong>Full Controls</strong></td></tr>
+          <tr><td>Live Car Play Queue &amp; Tap to Jump</td><td>Limited</td><td>Basic</td><td><strong>Full Live Queue</strong></td></tr>
+          <tr><td>Instant First Tap Skips &amp; Autoplay Toggle</td><td>No</td><td>No</td><td><strong>Yes</strong></td></tr>
+          <tr><td>Side by Side Install With Spotify</td><td>No</td><td>Yes</td><td><strong>Yes</strong></td></tr>
+        </tbody>
+      </table>
+    </div>
+
     <h2>Android Auto Setup</h2>
     <ol>
-      <li>Install the APK (choose <code>ARMv8</code> for most phones, or <code>ARMv7</code> for older 32 bit devices).</li>
-      <li>If Revera-AA does not appear on your car screen, open phone <strong>Settings &gt; Android Auto</strong>.</li>
-      <li>Tap <strong>Version</strong> 10 times to unlock Developer Settings.</li>
-      <li>Open the 3 dot menu &gt; <strong>Developer settings</strong> &gt; enable <strong>Unknown sources</strong>.</li>
+      <li>Install the APK (choose <strong>ARMv8</strong> for almost all phones, or <strong>ARMv7</strong> for older 32 bit devices).</li>
+      <li>If Revera AA does not appear on your car screen, open phone <strong>Settings &gt; Android Auto</strong>.</li>
+      <li>Scroll to the bottom and tap <strong>Version</strong> 10 times to unlock Developer settings.</li>
+      <li>Open the 3 dot menu &gt; <strong>Developer settings</strong> &gt; turn on <strong>Unknown sources</strong>.</li>
     </ol>
+
+    <h2>Safety &amp; Privacy</h2>
+    <ul>
+      <li><strong>Open source code:</strong> Full source code is publicly available on GitHub for anyone to review.</li>
+      <li><strong>Automated GitHub builds:</strong> Every release APK is built and signed directly on GitHub servers.</li>
+      <li><strong>Side by side install:</strong> Uses package ID <code>app.revera.aa</code> so official Spotify and your playlists stay untouched.</li>
+    </ul>
+
+    <h2>Quick Fixes</h2>
+    <ul>
+      <li><strong>Missing on car screen:</strong> Enable <strong>Unknown sources</strong> in Android Auto Developer settings and reconnect.</li>
+      <li><strong>Music pauses when screen locks:</strong> Set Revera AA battery usage to <strong>Unrestricted</strong> in Android Settings.</li>
+      <li><strong>Login hiccups:</strong> Force close and reopen once, or sign back in under <strong>Settings &gt; Accounts</strong>.</li>
+      <li><strong>Automatic updates:</strong> Built in update alerts notify you on launch, or use <strong>Obtainium</strong> above.</li>
+    </ul>
+
+    <h2>Supported &amp; Confirmed Cars (Android Auto)</h2>
+    <div class="wrap">
+      <table>
+        <thead>
+          <tr><th>Car Model</th><th>Infotainment System</th><th>Connection</th><th>Status</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><strong>Mahindra XUV 3XO</strong></td><td>10.25&quot; Adrenox</td><td>Wired &amp; Wireless</td><td><strong>Confirmed Working</strong></td></tr>
+          <tr><td><strong>Mahindra Thar ROXX</strong></td><td>10.25&quot; Adrenox</td><td>Wired &amp; Wireless</td><td>Supported (Android Auto)</td></tr>
+          <tr><td><strong>Tata Sierra</strong></td><td>Harman Connected Display</td><td>Wired &amp; Wireless</td><td>Supported (Android Auto)</td></tr>
+          <tr><td><strong>Tata Curvv / Curvv.ev</strong></td><td>12.3&quot; Harman Display</td><td>Wired &amp; Wireless</td><td>Supported (Android Auto)</td></tr>
+          <tr><td><strong>Tata Nexon / Nexon.ev</strong></td><td>10.25&quot; Harman Display</td><td>Wired &amp; Wireless</td><td>Supported (Android Auto)</td></tr>
+          <tr><td><strong>Hyundai Creta</strong></td><td>10.25&quot; HD Infotainment</td><td>Wired &amp; Wireless</td><td>Supported (Android Auto)</td></tr>
+          <tr><td><strong>Kia Syros / Syros EV</strong></td><td>12.3&quot; HD Digital Display</td><td>Wired &amp; Wireless</td><td>Supported (Android Auto)</td></tr>
+          <tr><td><strong>Maruti Suzuki e Vitara / Brezza / FRONX</strong></td><td>SmartPlay Pro+ / 10.11&quot;</td><td>Wired &amp; Wireless</td><td>Supported (Android Auto)</td></tr>
+          <tr><td><strong>Skoda Kylaq</strong></td><td>10.1&quot; Touchscreen</td><td>Wired &amp; Wireless</td><td>Supported (Android Auto)</td></tr>
+          <tr><td><strong>MG Windsor EV</strong></td><td>15.6&quot; GrandView Display</td><td>Wired &amp; Wireless</td><td>Supported (Android Auto)</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="muted">Works with any Android Auto compatible car or stereo. <a href="https://github.com/hunter-pkg/Revera-AA/discussions">Join GitHub Discussions</a> or <a href="https://github.com/hunter-pkg/Revera-AA/issues/new?template=car_compatibility.yml">confirm your car setup</a>.</p>
   </main>
 </body>
 </html>
