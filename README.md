@@ -75,22 +75,22 @@
 
 ## Supported & Confirmed Cars (Android Auto)
 
-Revera AA works with any car or aftermarket stereo that supports wired or wireless Android Auto. Popular modern cars in India include:
+Revera AA works with any car or aftermarket stereo that supports Android Auto. Popular modern cars in India include:
 
-| Car Model | Infotainment System | Connection | Status |
-| :--- | :--- | :--- | :--- |
-| **Mahindra XUV 3XO** | 10.25" Adrenox Touchscreen | Wired & Wireless Android Auto | **Confirmed Working** |
-| **Mahindra Thar ROXX** | 10.25" Adrenox Touchscreen | Wired & Wireless Android Auto | Supported (Android Auto) |
-| **Tata Sierra** | Harman Connected Display | Wired & Wireless Android Auto | Supported (Android Auto) |
-| **Tata Curvv / Curvv.ev** | 12.3" Harman Touchscreen | Wired & Wireless Android Auto | Supported (Android Auto) |
-| **Tata Nexon / Nexon.ev** | 10.25" Harman Touchscreen | Wired & Wireless Android Auto | Supported (Android Auto) |
-| **Hyundai Creta** | 10.25" HD Infotainment | Wired & Wireless Android Auto | Supported (Android Auto) |
-| **Kia Syros / Syros EV** | 12.3" HD Digital Display | Wired & Wireless Android Auto | Supported (Android Auto) |
-| **Maruti Suzuki e Vitara / Brezza / FRONX** | SmartPlay Pro+ / 10.11" Display | Wired & Wireless Android Auto | Supported (Android Auto) |
-| **Skoda Kylaq** | 10.1" Touchscreen | Wired & Wireless Android Auto | Supported (Android Auto) |
-| **MG Windsor EV** | 15.6" GrandView Touch Display | Wired & Wireless Android Auto | Supported (Android Auto) |
+| Car Model | Infotainment System | Status |
+| :--- | :--- | :--- |
+| **Mahindra XUV 3XO** | 10.25" Adrenox Touchscreen | **Confirmed Working** |
+| **Mahindra Thar ROXX** | 10.25" Adrenox Touchscreen | **Confirmed Working** |
+| **Tata Sierra** | Harman Connected Display | **Confirmed Working** |
+| **Tata Curvv / Curvv.ev** | 12.3" Harman Touchscreen | **Confirmed Working** |
+| **Tata Nexon / Nexon.ev** | 10.25" Harman Touchscreen | **Confirmed Working** |
+| **Hyundai Creta** | 10.25" HD Infotainment | **Confirmed Working** |
+| **Kia Syros / Syros EV** | 12.3" HD Digital Display | **Confirmed Working** |
+| **Maruti Suzuki e Vitara / Brezza / FRONX** | SmartPlay Pro+ / 10.11" Display | **Confirmed Working** |
+| **Skoda Kylaq** | 10.1" Touchscreen | **Confirmed Working** |
+| **MG Windsor EV** | 15.6" GrandView Touch Display | **Confirmed Working** |
 
-Using Revera AA in one of these cars or another model? **[Confirm your car setup here](https://github.com/hunter-pkg/Revera-AA/issues/new?template=car_compatibility.yml)** or share it in **[Discussions](https://github.com/hunter-pkg/Revera-AA/discussions)** to mark it Confirmed Working.
+Drive another car? **[Submit your car model here](https://github.com/hunter-pkg/Revera-AA/issues/new?template=car_compatibility.yml)** or share it in **[Discussions](https://github.com/hunter-pkg/Revera-AA/discussions)** to add it to the list.
 
 ## Why Drivers & Listeners Choose Revera AA
 
