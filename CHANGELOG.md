@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.1.5
+• Fixed Android Auto Queue: Switching playlists or asking Gemini for a Daylist now clears the old list and shows the right upcoming songs right away, even when your phone stays locked.
+• Smoother Song Radio handoff: Fixed an issue where the first Song Radio song could pause and restart right after a playlist finished.
+• Steadier playback on mobile data: Added a small buffer cushion for slow network moments while keeping fast song starts and instant skips intact.
+
 ## 1.1.4
 • Performance: Reduced first song startup delay by prewarming DRM setup in the background and tightening player start buffering.
 • Performance: Removed delay on Next and Previous taps and made automatic track transitions start immediately.
