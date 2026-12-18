@@ -33,7 +33,7 @@
   "description": "Open source ad free Spotify and YouTube Music player for Android and Android Auto with full Gemini voice support."
 }
   </script>
-  <link rel="stylesheet" href="style.css?v=3">
+  <link rel="stylesheet" href="style.css?v=4">
 </head>
 <body>
   <div class="ambient" aria-hidden="true"></div>
@@ -169,12 +169,13 @@
       <div class="sec-head">
         <div class="eyebrow">Compatibility</div>
         <h2>Supported &amp; Confirmed Cars</h2>
-        <p class="sec-desc">Works with any car or aftermarket stereo that supports Android Auto. Filter popular Indian models below.</p>
+        <p class="sec-desc">Works with any car, motorcycle, or aftermarket stereo that supports Android Auto. Search 400+ supported models below or browse confirmed setups.</p>
       </div>
       <div class="car-bar">
-        <input id="car-filter" class="car-search" type="search" placeholder="Search car brand or model (e.g. Mahindra, Tata, Creta)..." aria-label="Filter cars">
+        <input id="car-filter" class="car-search" type="search" placeholder="Search any car, brand, or stereo (e.g. Swift, Creta, Sony, BMW)..." aria-label="Filter cars">
         <a class="btn btn-glass" href="https://github.com/hunter-pkg/Revera-AA/issues/new?template=car_compatibility.yml">Submit Your Car Model</a>
       </div>
+      <div id="car-meta" class="car-meta"></div>
       <div class="table-box">
         <table id="car-table">
           <thead><tr><th>Car Model</th><th>Infotainment System</th><th>Status</th></tr></thead>
@@ -192,6 +193,7 @@
           </tbody>
         </table>
       </div>
+      <div id="car-more" class="car-more-wrap"></div>
     </section>
     <section id="faq">
       <div class="sec-head"><div class="eyebrow">Safety &amp; Quick Fixes</div><h2>Common questions</h2></div>
@@ -214,6 +216,7 @@
     </div>
     <div>Revera AA &middot; Independent community fork of Revera. Not affiliated with Spotify or Google.</div>
   </footer>
+  <script src="cars.js?v=1"></script>
   <script>
     const tabs=document.querySelectorAll('.tab-btn'),slides=document.querySelectorAll('.slide');
     tabs.forEach(b=>b.addEventListener('click',()=>{const i=b.dataset.slide;tabs.forEach(t=>t.classList.toggle('active',t===b));slides.forEach(s=>s.classList.toggle('active',s.dataset.slide===i));}));
@@ -221,8 +224,40 @@
     document.querySelectorAll('.slide img').forEach(im=>im.addEventListener('click',()=>{lbImg.src=im.src;lbImg.alt=im.alt;lb.classList.add('open');}));
     lb.addEventListener('click',()=>lb.classList.remove('open'));
     document.addEventListener('keydown',e=>{if(e.key==='Escape')lb.classList.remove('open');});
-    const flt=document.getElementById('car-filter'),rows=document.querySelectorAll('#car-table tbody tr');
-    flt.addEventListener('input',()=>{const q=flt.value.trim().toLowerCase();rows.forEach(r=>r.style.display=r.textContent.toLowerCase().includes(q)?'':'none');});
+    const flt=document.getElementById('car-filter'),tb=document.querySelector('#car-table tbody'),meta=document.getElementById('car-meta'),more=document.getElementById('car-more');
+    const esc=s=>s.replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+    const ALL=Array.isArray(window.REVERA_CARS)?window.REVERA_CARS:[];
+    const CONFIRMED=ALL.filter(c=>c[2]===1);
+    let showAll=false,limit=40;
+    function renderCars(){
+      if(!ALL.length)return;
+      const raw=flt.value.trim(),toks=raw.toLowerCase().split(/\s+/).filter(Boolean);
+      const list=toks.length?ALL.filter(c=>{const h=(c[0]+' '+c[1]+' '+(c[2]?'confirmed working':'aa supported')).toLowerCase();return toks.every(t=>h.includes(t));}):(showAll?ALL:CONFIRMED);
+      const cap=toks.length?Math.max(limit,80):(showAll?limit:CONFIRMED.length);
+      const vis=list.slice(0,cap);
+      if(!vis.length){
+        tb.innerHTML='<tr><td colspan="3" class="car-empty">No exact match for <strong>'+esc(raw)+'</strong> &mdash; if your car or stereo supports Android Auto, Revera AA works with it. <a href="https://github.com/hunter-pkg/Revera-AA/issues/new?template=car_compatibility.yml">Submit your model &rarr;</a></td></tr>';
+      }else{
+        tb.innerHTML=vis.map(c=>'<tr><td><strong>'+esc(c[0])+'</strong></td><td>'+esc(c[1])+'</td><td><span class="'+(c[2]?'badge-yes':'badge-aa')+'">'+(c[2]?'Confirmed Working':'AA Supported')+'</span></td></tr>').join('');
+      }
+      meta.innerHTML=toks.length?('Found <strong>'+list.length+'</strong> matching '+(list.length===1?'entry':'entries')+' across '+ALL.length+' models'):(showAll?('Showing '+vis.length+' of '+ALL.length+' Android Auto cars, motorcycles &amp; stereos'):('Showing '+CONFIRMED.length+' confirmed models &middot; Search all '+ALL.length+' Android Auto cars &amp; stereos'));
+      more.innerHTML='';
+      if(!toks.length&&!showAll){
+        const b=document.createElement('button');b.type='button';b.className='btn btn-glass';b.textContent='Browse All '+ALL.length+' Supported Cars & Stereos';
+        b.onclick=()=>{showAll=true;limit=50;renderCars();};more.appendChild(b);
+      }else{
+        if(vis.length<list.length){
+          const b=document.createElement('button');b.type='button';b.className='btn btn-glass';b.textContent='Load More ('+(list.length-vis.length)+' remaining)';
+          b.onclick=()=>{limit+=60;renderCars();};more.appendChild(b);
+        }
+        if(!toks.length&&showAll){
+          const cBtn=document.createElement('button');cBtn.type='button';cBtn.className='btn btn-glass';cBtn.textContent='Show Confirmed Only';
+          cBtn.onclick=()=>{showAll=false;limit=40;renderCars();};more.appendChild(cBtn);
+        }
+      }
+    }
+    flt.addEventListener('input',()=>{limit=80;renderCars();});
+    renderCars();
     fetch('https://api.github.com/repos/hunter-pkg/Revera-AA/releases?per_page=30').then(r=>r.ok?r.json():Promise.reject()).then(rs=>{
       if(!Array.isArray(rs)||!rs.length)return;
       const lat=rs.find(r=>!r.draft&&!r.prerelease)||rs[0],ver=lat.tag_name||'Latest';
