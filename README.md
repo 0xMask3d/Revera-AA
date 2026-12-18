@@ -3,7 +3,7 @@
 
 <p align="center">
   <a href="https://github.com/hunter-pkg/Revera-AA/releases/latest/download/Revera-ARMv8.apk">
-    <img src="https://img.shields.io/badge/DOWNLOAD_LATEST_APK-Android_Phone_(ARMv8)-1DB954?style=for-the-badge&logo=android&logoColor=white" alt="Download Latest APK">
+    <img src="https://img.shields.io/badge/DOWNLOAD_FOR_ALMOST_ALL_PHONES-ARMv8_APK-1DB954?style=for-the-badge&logo=android&logoColor=white" alt="Download for Almost All Phones (ARMv8)">
   </a>
   <a href="https://apps.obtainium.imranr.dev/redirect?r=obtainium://app/%7B%22id%22%3A%22app.revera.aa%22%2C%22url%22%3A%22https%3A%2F%2Fgithub.com%2Fhunter-pkg%2FRevera-AA%22%2C%22author%22%3A%22hunter-pkg%22%2C%22name%22%3A%22Revera%20AA%22%7D">
     <img src="https://img.shields.io/badge/GET_IT_ON-Obtainium-8B5CF6?style=for-the-badge&logo=android&logoColor=white" alt="Get it on Obtainium">
@@ -17,23 +17,80 @@
   <a href="LICENSE"><img src="https://img.shields.io/github/license/hunter-pkg/Revera-AA" alt="GPL-3.0 License"></a>
 </p>
 
-**Ad free music for your car and phone.** Revera AA is an upgraded fork of [caruno-git/Revera](https://github.com/caruno-git/Revera) built for smooth **Android Auto** driving, **Gemini voice control**, faster everyday playback, and major stability fixes. Works with a free Spotify account or YouTube Music, with **zero ads, zero banners, and zero unlock popups**.
+**Ad free music for your car and phone.** Revera AA is an upgraded open source fork of [caruno-git/Revera](https://github.com/caruno-git/Revera) built for smooth **Android Auto** driving, **Gemini voice control**, faster everyday playback, and major stability fixes. Works with a free Spotify account or YouTube Music, with **zero ads, zero banners, and zero unlock popups**.
+
+## Android Auto in Action
 
 <p align="center">
-  <img src="docs/screenshots/banner.jpg" alt="Revera AA Immersive and Classic Player Preview" width="100%">
+  <img src="docs/screenshots/aa_now_playing.jpg" alt="Revera AA Android Auto Now Playing with Queue, Like, Shuffle, Song Radio, and Repeat" width="100%">
 </p>
+
+| Android Auto Home Screen | Car Library & Navigation Tabs |
+| :---: | :---: |
+| <img src="docs/screenshots/aa_home.jpg" alt="Revera AA Android Auto Home Screen" width="100%"> | <img src="docs/screenshots/aa_library.jpg" alt="Revera AA Android Auto Library Screen" width="100%"> |
+
+<p align="center">
+  <img src="docs/screenshots/banner.jpg" alt="Revera AA Phone Immersive and Classic Player Preview" width="100%">
+</p>
+
+## Quick Comparison
+
+| Feature | Official Spotify (Free) | Upstream Revera | Revera AA |
+| :--- | :---: | :---: | :---: |
+| **100% Ad Free Audio & No Popups** | No | Partial | **Yes** |
+| **Gemini & Google Assistant Car Voice Control** | Yes | Basic | **Full Hands Free Support** |
+| **Car Controls (Like, Shuffle, Song Radio, Repeat)** | Limited | Basic | **Full Dashboard Controls** |
+| **Live Car Play Queue & Tap to Jump** | Limited | Basic | **Full Live Queue** |
+| **Instant First Tap Skip & Auto Advance** | Yes | Delayed | **Optimized for Instant Skips** |
+| **Autoplay on Car Connect Toggle** | No | No | **Yes** |
+| **Tunnel & Signal Drop Auto Recovery** | Basic | Basic | **Enhanced Auto Recovery** |
+| **Installs Side by Side With Official Spotify** | No | Yes | **Yes (`app.revera.aa`)** |
 
 ## How to Install (Takes 1 Minute)
 
-1. **Tap the green Download Latest APK button above** to download the newest Android APK directly.
-   * Need another device build? Direct links (always updated to the latest release): **[Universal APK](https://github.com/hunter-pkg/Revera-AA/releases/latest/download/Revera-universal.apk)** | **[Older 32 bit Phone (ARMv7)](https://github.com/hunter-pkg/Revera-AA/releases/latest/download/Revera-ARMv7.apk)** | **[Android TV / Google TV](https://github.com/hunter-pkg/Revera-AA/releases/latest/download/Revera-TV.apk)** | **[All Release Files](https://github.com/hunter-pkg/Revera-AA/releases/latest)**.
+1. **Tap the green Download for Almost All Phones (ARMv8) button above** to download the newest APK directly.
+   * **Older 32 bit phones:** [Download ARMv7 APK](https://github.com/hunter-pkg/Revera-AA/releases/latest/download/Revera-ARMv7.apk)
+   * **Other builds:** [Universal APK](https://github.com/hunter-pkg/Revera-AA/releases/latest/download/Revera-universal.apk) | [Android TV / Google TV](https://github.com/hunter-pkg/Revera-AA/releases/latest/download/Revera-TV.apk) | [All Release Files](https://github.com/hunter-pkg/Revera-AA/releases/latest)
 2. Open the downloaded file to install. If Android asks, tap **Settings** and allow **Install unknown apps** for your browser or file manager, then tap **Install**.
-3. Open **Revera AA**, sign in to your Spotify or YouTube Music account, and allow background battery usage when prompted so music keeps playing smoothly with the screen off.
+3. Open **Revera AA**, sign in to your Spotify or YouTube Music account, and allow unrestricted background battery usage when prompted so music keeps playing smoothly with the screen off.
 
 > **Not seeing Revera AA on your car screen?**
-> Open your phone **Settings > Android Auto**, scroll to the bottom and tap **Version** 10 times to unlock Developer settings, tap the **three dots menu (top right) > Developer settings**, and turn on **Unknown sources**.
+> 1. Open phone **Settings > Android Auto**.
+> 2. Scroll to the bottom and tap **Version** 10 times to unlock Developer settings.
+> 3. Tap the **three dots menu (top right) > Developer settings**.
+> 4. Turn on **Unknown sources**, then reconnect your phone to your car.
 
-> **Safe to try alongside your current apps:** Revera AA installs separately without replacing official Spotify or deleting your playlists, and automatically notifies you inside the app whenever a new update is ready.
+## Safety & Privacy (Plain English)
+
+* **100% open source:** Every line of code is publicly visible right here on GitHub for anyone to inspect.
+* **Built automatically on GitHub servers:** Every official release APK is compiled and signed automatically by GitHub Actions directly from this public code rather than privately on a random computer.
+* **Safe side by side install:** Revera AA uses its own package ID (`app.revera.aa`), so it installs cleanly alongside official Spotify without deleting your apps, playlists, or account data.
+
+## Quick Fixes (FAQ)
+
+* **App not showing on Android Auto:** Enable **Unknown sources** inside Android Auto Developer settings (see the 4 steps above) and reconnect your cable or wireless link.
+* **Music stops when the phone screen locks:** Open phone **Settings > Apps > Revera AA > Battery** and choose **Unrestricted** so Android does not put playback to sleep.
+* **Spotify login or playback hiccup:** Make sure your phone has an active internet connection, force close Revera AA once, and reopen it. If needed, sign out and back in under **Settings > Accounts**.
+* **Keeping Revera AA updated automatically:** The app checks for new signed releases on startup and notifies you inside the app, or tap the purple **Get it on Obtainium** button above for automatic background updates.
+
+## Supported & Confirmed Cars (Android Auto)
+
+Revera AA works with any car or aftermarket stereo that supports wired or wireless Android Auto. Popular modern cars in India include:
+
+| Car Model | Infotainment System | Connection | Status |
+| :--- | :--- | :--- | :--- |
+| **Mahindra XUV 3XO** | 10.25" Adrenox Touchscreen | Wired & Wireless Android Auto | **Confirmed Working** |
+| **Mahindra Thar ROXX** | 10.25" Adrenox Touchscreen | Wired & Wireless Android Auto | Supported (Android Auto) |
+| **Tata Sierra** | Harman Connected Display | Wired & Wireless Android Auto | Supported (Android Auto) |
+| **Tata Curvv / Curvv.ev** | 12.3" Harman Touchscreen | Wired & Wireless Android Auto | Supported (Android Auto) |
+| **Tata Nexon / Nexon.ev** | 10.25" Harman Touchscreen | Wired & Wireless Android Auto | Supported (Android Auto) |
+| **Hyundai Creta** | 10.25" HD Infotainment | Wired & Wireless Android Auto | Supported (Android Auto) |
+| **Kia Syros / Syros EV** | 12.3" HD Digital Display | Wired & Wireless Android Auto | Supported (Android Auto) |
+| **Maruti Suzuki e Vitara / Brezza / FRONX** | SmartPlay Pro+ / 10.11" Display | Wired & Wireless Android Auto | Supported (Android Auto) |
+| **Skoda Kylaq** | 10.1" Touchscreen | Wired & Wireless Android Auto | Supported (Android Auto) |
+| **MG Windsor EV** | 15.6" GrandView Touch Display | Wired & Wireless Android Auto | Supported (Android Auto) |
+
+Using Revera AA in one of these cars or another model? **[Confirm your car setup here](https://github.com/hunter-pkg/Revera-AA/issues/new?template=car_compatibility.yml)** or share it in **[Discussions](https://github.com/hunter-pkg/Revera-AA/discussions)** to mark it Confirmed Working.
 
 ## Why Drivers & Listeners Choose Revera AA
 
@@ -46,15 +103,17 @@
 
 ### Faster & More Reliable Everyday Playback
 * **Modern Immersive & Classic UI:** Ambient glow Home screen with inline search bar, frosted neon mini player, framed square album art (tap to toggle full screen), and volume bar hidden by default.
-* **Instant First Tap Play:** Launches and starts tracks quickly from a cold open on any Android phone, with snappier track skips and smooth playlist scrolling across your entire Library and Liked Songs.
+* **Instant First Tap Play & Fast Skips:** Prewarmed startup and zero delay first tap skips make starting songs and changing tracks from steering wheel buttons feel immediate.
 * **Tunnel & Signal Drop Recovery:** Pauses cleanly when signal drops or Airplane Mode turns on, then resumes audibly right where you left off once signal returns without hijacking playback on another family member's device.
 * **Zero Clutter & 100% Ad Free:** No audio ads, no banners, no Discord startup popups, and no first launch ad link unlock screens.
 * **Rock Solid Daily Controls:** Fixed phone volume button and slider sync, Android 17 background audio startup, automatic pause and resume around phone calls, and rapid steering wheel skip stability.
 * **Effortless In App Updates:** Automatically checks this repository for new signed releases and updates right inside the app (also works with Obtainium).
 
-## What's New & Full Changelog
+## Community, Help & Changelog
 
-* **[View Latest Release Notes](https://github.com/hunter-pkg/Revera-AA/releases/latest)** (always points to the newest release automatically)
+* **[Ask Setup Questions & Share Feedback (Discussions)](https://github.com/hunter-pkg/Revera-AA/discussions)**
+* **[Report a Bug or Request a Feature (Issues)](https://github.com/hunter-pkg/Revera-AA/issues/new/choose)**
+* **[View Latest Release Notes](https://github.com/hunter-pkg/Revera-AA/releases/latest)**
 * **[Read Full Version History (`CHANGELOG.md`)](CHANGELOG.md)**
 <!-- REVERA-AA-END -->
 

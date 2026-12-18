@@ -1,0 +1,30 @@
+name: Confirm Your Car Setup
+description: Share your car or head unit to add it to the Confirmed Working Cars list
+body:
+  - type: input
+    id: car_model
+    attributes:
+      label: Car Make & Model (or Aftermarket Stereo)
+      placeholder: "e.g., Mahindra Thar ROXX / Tata Sierra / Hyundai Creta"
+    validations:
+      required: true
+  - type: dropdown
+    id: connection
+    attributes:
+      label: Android Auto Connection
+      options:
+        - Wired USB
+        - Wireless Android Auto
+        - Both Wired & Wireless
+    validations:
+      required: true
+  - type: input
+    id: phone
+    attributes:
+      label: Phone Model & Android Version
+      placeholder: "e.g., Samsung S24, Android 15"
+  - type: textarea
+    id: notes
+    attributes:
+      label: Experience Notes
+      placeholder: "Voice commands, steering wheel buttons, queue display, etc."
