@@ -147,6 +147,22 @@ object UpdateChecker {
         return directBase.toHttpUrl().newBuilder().encodedPath(url.encodedPath).build().toString()
     }
 
+    internal fun validateDirectApkUrl(apkUrl: String, version: String, directBase: String = BuildConfig.PROJECT_URL): String {
+        if (apkUrl.isBlank() || directBase.isBlank()) return ""
+        val url = apkUrl.toHttpUrlOrNull() ?: return ""
+        val base = directBase.toHttpUrlOrNull() ?: return ""
+        val project = BuildConfig.PROJECT_URL.toHttpUrlOrNull() ?: return ""
+        if (url.scheme != "https" || base.scheme != "https") return ""
+        if (url.host != base.host || url.port != base.port) return ""
+        val path = url.pathSegments
+        val prefix = project.pathSegments + listOf("releases", "download")
+        if (path.size != prefix.size + 2 || path.take(prefix.size) != prefix) return ""
+        val tag = path[prefix.size]
+        if (tag != version && tag != "v$version") return ""
+        if (!Regex("[A-Za-z0-9._-]+\\.apk").matches(path.last())) return ""
+        return url.toString()
+    }
+
     /** The newer release last seen, dismissed or not (no request): what Settings > About shows. */
     fun known(context: Context): Release? =
         pending(context.getSharedPreferences("updates", Context.MODE_PRIVATE), true)

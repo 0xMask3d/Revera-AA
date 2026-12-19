@@ -203,7 +203,7 @@ class Media3DrmPlayer(
             .setHandleAudioBecomingNoisy(true)
             .setWakeMode(C.WAKE_MODE_NETWORK)
             // The Web Player kept 10-20 s ahead (two segments at start, then one every 10 s).
-            .setLoadControl(DefaultLoadControl.Builder().setBufferDurationsMs(15_000, 25_000, 250, 1_500).build())
+            .setLoadControl(DefaultLoadControl.Builder().setBufferDurationsMs(15_000, 25_000, 250, 500).build())
             .build()
         exo.addListener(events)
     }
@@ -444,11 +444,34 @@ class Media3DrmPlayer(
         scope.cancel()
         handler.post {
             try {
-                preloads.values.forEach(::releaseOnPlayback)
-                preloads.clear()
-                if (drmHeld) Handler(exo.playbackLooper).post { drm.release() }
-                released = true
-                exo.release()
+                if (::exo.isInitialized) {
+                    val toRelease = preloads.values.toList()
+                    preloads.clear()
+                    val needDrmRelease = drmHeld
+                    drmHeld = false
+                    if (toRelease.isNotEmpty() || needDrmRelease) {
+                        val playbackLooper = exo.playbackLooper
+                        if (Looper.myLooper() == playbackLooper) {
+                            toRelease.forEach { runCatching { it.release(null) } }
+                            if (needDrmRelease) runCatching { drm.release() }
+                        } else {
+                            val latch = java.util.concurrent.CountDownLatch(1)
+                            val posted = Handler(playbackLooper).post {
+                                try {
+                                    toRelease.forEach { runCatching { it.release(null) } }
+                                    if (needDrmRelease) runCatching { drm.release() }
+                                } finally {
+                                    latch.countDown()
+                                }
+                            }
+                            if (posted) runCatching { latch.await(2, java.util.concurrent.TimeUnit.SECONDS) }
+                        }
+                    }
+                    released = true
+                    exo.release()
+                } else {
+                    released = true
+                }
                 items.clear()
                 log("player: released")
             } finally {

@@ -1410,6 +1410,10 @@ object SongPlayer {
         if (!likeChecking.add(uri)) return
         scope.launch {
             try {
+                if (fromState) {
+                    kotlinx.coroutines.delay(450)
+                    if (currentLikeUri() != uri) return@launch
+                }
                 // Through the shared, cached request path: a state Spotify confirmed less than
                 // [SAVED_FRESH_MS] ago is not asked for again (its row asked for it already).
                 var check = checkLibrary(listOf(uri))
@@ -4088,6 +4092,7 @@ object SongPlayer {
     private fun refreshDevice() {
         if (deviceRefreshJob?.isActive == true) return
         deviceRefreshJob = scope.launch {
+            kotlinx.coroutines.delay(450)
             try { api.devices.refresh() }
             catch (e: kotlinx.coroutines.CancellationException) { throw e }
             catch (_: Exception) { return@launch }

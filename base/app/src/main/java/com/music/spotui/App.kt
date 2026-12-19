@@ -252,12 +252,13 @@ private fun UpdatePrompt() {
     }
     val busy = state is com.music.spotui.data.api.AppUpdater.State.Downloading || state == com.music.spotui.data.api.AppUpdater.State.Installing
     val byHand = (state as? com.music.spotui.data.api.AppUpdater.State.Failed)?.onlyByHand == true
+    val repackaged = androidx.compose.runtime.remember(context) { updater.isRepackagedInstall(context) }
     UpdateDialog(
         version = r.version,
         notes = r.notes,
-        status = status,
-        progress = (state as? com.music.spotui.data.api.AppUpdater.State.Downloading)?.progress,
-        button = res.getString(when (state) {
+        status = if (repackaged) "Installed via Morphe. Update in Morphe Manager to keep your Spotify icon and login." else status,
+        progress = if (repackaged) null else (state as? com.music.spotui.data.api.AppUpdater.State.Downloading)?.progress,
+        button = if (repackaged) "Open Morphe" else res.getString(when (state) {
             com.music.spotui.data.api.AppUpdater.State.NeedsPermission -> app.myspoti.engine.R.string.update_allow
             is com.music.spotui.data.api.AppUpdater.State.Failed ->
                 if (byHand) app.myspoti.engine.R.string.sys_update_open_page else app.myspoti.engine.R.string.update_retry
@@ -265,19 +266,16 @@ private fun UpdatePrompt() {
         }),
         onUpdate = {
             when {
+                repackaged -> { updater.reset(); release = null; updater.openMorpheManager(context) }
                 busy -> Unit
-                // A release without an APK for this app, or one Android refused over it: its page.
-                r.apkUrl.isBlank() || byHand -> {
-                    updater.reset()
-                    release = null
-                    context.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(r.pageUrl))
-                        .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK))
-                }
+                r.apkUrl.isBlank() || byHand -> { updater.reset(); release = null; updater.openReleasePage(context, r.pageUrl) }
                 state == com.music.spotui.data.api.AppUpdater.State.NeedsPermission && !updater.canInstall(context) ->
                     updater.openInstallSettings(context)
                 else -> start()
             }
         },
+        secondaryButton = if (repackaged) "Download APK" else null,
+        onSecondary = if (repackaged) ({ updater.reset(); release = null; updater.openReleasePage(context, r.pageUrl) }) else null,
         onLater = { if (!busy) dismiss() },
     )
 }
@@ -287,6 +285,7 @@ private fun UpdatePrompt() {
 private fun UpdateDialog(
     version: String, notes: String, status: String?, progress: Float?, button: String,
     onUpdate: () -> Unit, onLater: () -> Unit,
+    secondaryButton: String? = null, onSecondary: (() -> Unit)? = null,
 ) {
     // Only the buttons close it: a touch outside must not (the back gesture still means "Later").
     androidx.compose.ui.window.Dialog(
@@ -354,6 +353,18 @@ private fun UpdateDialog(
                     button,
                     color = androidx.compose.ui.graphics.Color.Black, fontFamily = com.music.spotui.ui.theme.AppSans,
                     fontWeight = androidx.compose.ui.text.font.FontWeight.Bold, fontSize = 16.sp,
+                )
+            }
+            if (secondaryButton != null && onSecondary != null) androidx.compose.foundation.layout.Box(
+                contentAlignment = androidx.compose.ui.Alignment.Center,
+                modifier = Modifier.padding(top = 10.dp).fillMaxWidth().height(46.dp)
+                    .pressable(0.96f, onClick = onSecondary)
+                    .clip(androidx.compose.foundation.shape.RoundedCornerShape(50))
+                    .background(tone(0xFF333333)),
+            ) {
+                androidx.compose.material3.Text(
+                    secondaryButton, color = AppText, fontFamily = com.music.spotui.ui.theme.AppSans,
+                    fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold, fontSize = 15.sp,
                 )
             }
             androidx.compose.material3.Text(

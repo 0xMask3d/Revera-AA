@@ -32,6 +32,10 @@
     <uses-feature android:name="android.hardware.screen.portrait" android:required="false" />
     <uses-feature android:name="android.hardware.wifi" android:required="false" />
 
+    <queries>
+        <package android:name="app.morphe.manager" />
+    </queries>
+
     <application
         android:name="app.myspoti.MyspotiApplication"
         android:allowBackup="false"
